@@ -836,8 +836,8 @@ window.FCB={close(){ML.closeOverlay()},addWord(w,faTxt){
 },usageOf(){return {usage:3,z:4}},seed(){return []}};
 window.SFLASH={jump(w){return ML.jumpWord(w)}};
 let PICK='';
-const getLastW=()=>{try{return String(lsGet('ml_lastw','')||'')}catch(e){return ''}};
-const setLastW=w=>{w=String(w||'').toLowerCase().trim();if(w){PICK=w;try{window.WFSYNC&&WFSYNC.pick&&WFSYNC.pick(w)}catch(e){}try{lsSet('ml_lastw',w)}catch(e){}}};
+const getLastW=()=>{try{const a=lsGet('wfhub_lastw',null),t=+lsGet('ml_lastw_t',0)||0;if(a&&a.w&&a.t>t)return String(a.w);return String(lsGet('ml_lastw','')||'')}catch(e){return ''}};
+const setLastW=w=>{w=String(w||'').toLowerCase().trim();if(w){PICK=w;try{window.WFSYNC&&WFSYNC.pick&&WFSYNC.pick(w)}catch(e){}try{lsSet('ml_lastw',w);lsSet('ml_lastw_t',Date.now());lsSet('wfhub_lastw',{w:w,t:Date.now(),app:'movie'})}catch(e){}}};
 const lastWord=m=>{const x=wordsOf(m).find(v=>v&&v.w&&v.type!=='sent');return x?String(x.w).toLowerCase():''};
 const takePick=()=>{const w=PICK||getLastW()||(byId(cur)?lastWord(byId(cur)):'');PICK='';return w};
 const ML=window.ML={
@@ -1634,7 +1634,7 @@ function own(){return IS_STORY?ownStory():ownMovie()}
 /* ---- ledger: every app publishes its own words to a shared key; every other app reads it automatically (same origin) ---- */
 function lsKeys(){var a=[];try{for(var i=0;i<LS.length;i++)a.push(LS.key(i))}catch(e){}return a}
 function ledgers(){var out=[];lsKeys().forEach(function(k){if(k.indexOf(LED)!==0)return;var a=k.slice(LED.length);if(a===APP)return;var o=g(k,null);if(o&&o.items)out.push({app:a,t:o.t||0,items:o.items})});return out}
-function publish(){try{if(!LS)return;var items=own().map(clean).filter(function(c){return c.w});var sig=JSON.stringify(items);if(sig===LASTP)return;LASTP=sig;s(LED+APP,{t:Date.now(),app:APP,items:items});FC=null}catch(e){}}
+function publish(){try{if(!LS)return;var items=own().map(clean).filter(function(c){return c.w});var sig=JSON.stringify(items);if(sig===LASTP)return;LASTP=sig;try{var oL=g(LED+APP,null);if(oL&&oL.items){var os={};oL.items.forEach(function(x){os[String(x.w).toLowerCase()]=1});var nw=items.filter(function(x){return !os[String(x.w).toLowerCase()]});if(nw.length)s('wfhub_lastw',{w:String(nw[nw.length-1].w).toLowerCase(),t:Date.now(),app:APP})}}catch(e){}s(LED+APP,{t:Date.now(),app:APP,items:items});FC=null}catch(e){}}
 function foreign(){var now=Date.now();if(FC&&now-FCt<1500)return FC;var by={};function add(it){var c=clean(it);if(!c.w||c.app===APP)return;var k=key(c),o=by[k];if(!o||score(c)>score(o))by[k]=c}
  var m=g(IN,{});for(var k in m)add(m[k]);
  ledgers().forEach(function(L){if(IS_STORY&&/^story/.test(L.app))return;L.items.forEach(function(it){it.app=it.app||L.app;add(it)})});
@@ -1715,10 +1715,10 @@ function known(w){try{if(own().some(function(x){return lc(x.w)===w}))return true
 function pick(w,fa,s,sfa){w=lc(w).replace(/[^a-z'’\- ]/g,'').replace(/\s+/g,' ').trim();if(!w||w.length<2||w.length>40)return false;if(known(w))return false;
  var it={w:w,fa:fa||'',s:s||'',sfa:sfa||'',src:'Explore',app:'explore'};
  if(!it.fa){try{var d=window.WFSR&&WFSR.dict&&WFSR.dict[w];if(d&&d.fa)it.fa=d.fa}catch(e){}}
- addItem(it);
+ addItem(it);try{s('wfhub_lastw',{w:w,t:Date.now(),app:'explore'})}catch(e){}
  if(!it.fa){try{if(window.WFSR&&WFSR.meaning)WFSR.meaning(w).then(function(m){if(m&&m.fa){it.fa=m.fa;addItem(it)}},function(){})}catch(e){}}
  return true}
-window.WFSYNC={pick:pick,known:known,publish:publish,addItem:addItem,app:APP,own:own,foreign:foreign,bundle:bundle,parse:parse,importB:importB,open:openP};
+window.WFSYNC={last:function(){return g('wfhub_lastw',null)},pick:pick,known:known,publish:publish,addItem:addItem,app:APP,own:own,foreign:foreign,bundle:bundle,parse:parse,importB:importB,open:openP};
 if(IS_STORY)apply();
 setTimeout(function(){publish();if(IS_STORY)apply()},1200);setTimeout(publish,5000);
 setInterval(function(){if(document.hidden)return;publish();if(IS_STORY)apply()},8000);
