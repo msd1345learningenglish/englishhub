@@ -1,0 +1,131 @@
+/* HUBCORE v1 — shared by all five apps (same origin). Voice layer, dictionary audio cache, backup/restore, self-test. */
+(function(){
+if(window.__HUBCORE)return;
+var VER='1.0',LS=null;try{LS=window.localStorage}catch(e){}
+function lg(k){try{return LS.getItem(k)}catch(e){return null}}
+function ls(k,v){try{LS.setItem(k,v);return true}catch(e){return false}}
+
+/* ============ 1) VOICE: best en-US voice, applied to every English utterance (also inside iframes) ============ */
+var VK='wfhub_voice_v1';
+function isUS(v){return /^en[-_]US$/i.test(v.lang||'')}
+function isEN(v){return /^en/i.test(v.lang||'')}
+function rank(v){var n=(v.name||'')+' '+(v.voiceURI||''),r=0;
+ if(isUS(v))r+=100;else if(isEN(v))r+=30;
+ if(/natural|neural|online|studio|wavenet|premium|enhanced/i.test(n))r+=40;
+ if(/google/i.test(n))r+=25;
+ if(/network/i.test(n)||v.localService===false)r+=20;
+ if(/samantha|aria|jenny|guy|ava\b|allison|nicky|evan|zoe|joanna|matthew/i.test(n))r+=15;
+ if(/compact|espeak|robot/i.test(n))r-=30;
+ return r}
+function listVoices(win){win=win||window;var vs=[];try{vs=win.speechSynthesis.getVoices()||[]}catch(e){}return vs}
+function ranked(win){return listVoices(win).filter(isEN).sort(function(a,b){return rank(b)-rank(a)})}
+function chosenName(){return lg(VK)}
+function bestFor(win){var vs=listVoices(win),w=chosenName();
+ if(w){for(var i=0;i<vs.length;i++)if(vs[i].voiceURI===w||vs[i].name===w)return {v:vs[i],explicit:true}}
+ var r=ranked(win);return r.length?{v:r[0],explicit:false}:null}
+function patchWin(win){try{
+ if(!win||!win.SpeechSynthesis||!win.SpeechSynthesis.prototype||win.SpeechSynthesis.prototype.__hub)return false;
+ var P=win.SpeechSynthesis.prototype,o=P.speak;
+ P.speak=function(u){try{
+   if(u&&(!u.lang||/^en/i.test(u.lang))){var b=bestFor(win);
+     if(b&&(b.explicit||!u.voice||!isUS(u.voice))){u.voice=b.v;u.lang=b.v.lang||'en-US'}}
+  }catch(e){}return o.call(this,u)};
+ P.__hub=1;try{win.speechSynthesis.getVoices()}catch(e){}return true}catch(e){return false}}
+patchWin(window);
+try{window.speechSynthesis.addEventListener('voiceschanged',function(){})}catch(e){}
+
+/* iframes (Word Journey / Word Family / Flashcards run in same-origin srcdoc frames) */
+function patchFrame(f){try{var w=f.contentWindow;if(w&&w.document)patchWin(w)}catch(e){}}
+function watchFrames(){
+ function scan(root){var a=(root||document).querySelectorAll?(root||document).querySelectorAll('iframe'):[];for(var i=0;i<a.length;i++){(function(f){patchFrame(f);if(!f.__hubL){f.__hubL=1;f.addEventListener('load',function(){patchFrame(f)})}})(a[i])}}
+ scan();
+ try{new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var n=ms[i].addedNodes;for(var j=0;j<n.length;j++){var x=n[j];if(x.tagName==='IFRAME'||(x.querySelectorAll&&x.querySelectorAll('iframe').length))scan(x.tagName==='IFRAME'?x.parentNode:x)}}}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watchFrames);else watchFrames();
+
+/* ============ 2) dictionary-audio cache: repeated words load instantly and work offline ============ */
+var _f=window.fetch;
+if(_f&&window.caches){window.fetch=function(i,o){try{
+  var url=typeof i==='string'?i:(i&&i.url)||'';
+  if(/^https:\/\/api\.dictionaryapi\.dev\/api\/v2\/entries\/en\//.test(url)){var self=this,args=arguments;
+   return caches.open('wfhub-dict-v1').then(function(c){return c.match(url).then(function(hit){if(hit)return hit;
+     return _f.apply(self,args).then(function(r){try{if(r&&r.ok)return c.put(url,r.clone()).catch(function(){}).then(function(){return r})}catch(e){}return r})})}).catch(function(){return _f.apply(self,args)})}
+ }catch(e){}return _f.apply(this,arguments)}}
+
+/* ============ 3) BACKUP / RESTORE (localStorage + IndexedDB of this origin) ============ */
+var SKIP_LS=/^(wfhub_led_|wfhub_lastbackup)/;
+var MEDIA_DB=/^(ml|pc)_files_v1$/;
+function b64(buf){var b=new Uint8Array(buf),s='',i,n=b.length,CH=0x8000;for(i=0;i<n;i+=CH)s+=String.fromCharCode.apply(null,b.subarray(i,i+CH));return btoa(s)}
+function unb64(s){var t=atob(s),n=t.length,u=new Uint8Array(n);for(var i=0;i<n;i++)u[i]=t.charCodeAt(i);return u.buffer}
+function enc(v){
+ if(v==null||typeof v!=='object')return Promise.resolve(v);
+ if(typeof Blob!=='undefined'&&v instanceof Blob)return new Promise(function(res){var r=new FileReader();r.onload=function(){res({__t:'blob',type:v.type,d:r.result})};r.onerror=function(){res(null)};r.readAsDataURL(v)});
+ if(v instanceof ArrayBuffer)return Promise.resolve({__t:'ab',d:b64(v)});
+ if(ArrayBuffer.isView(v))return Promise.resolve({__t:'ta',c:v.constructor.name,d:b64(v.buffer.slice(v.byteOffset,v.byteOffset+v.byteLength))});
+ if(v instanceof Date)return Promise.resolve({__t:'date',d:v.getTime()});
+ if(Array.isArray(v))return Promise.all(v.map(enc));
+ var ks=Object.keys(v);return Promise.all(ks.map(function(k){return enc(v[k])})).then(function(vals){var o={};ks.forEach(function(k,i){o[k]=vals[i]});return o})}
+function dec(v){
+ if(v==null||typeof v!=='object')return v;
+ if(Array.isArray(v))return v.map(dec);
+ if(v.__t==='blob'){try{var p=v.d.split(','),bin=atob(p[1]),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:v.type})}catch(e){return null}}
+ if(v.__t==='ab')return unb64(v.d);
+ if(v.__t==='ta'){var C=window[v.c]||Uint8Array;return new C(unb64(v.d))}
+ if(v.__t==='date')return new Date(v.d);
+ var o={};Object.keys(v).forEach(function(k){o[k]=dec(v[k])});return o}
+function openDb(name){return new Promise(function(res,rej){var r=indexedDB.open(name);r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)};r.onupgradeneeded=function(){try{r.transaction.abort()}catch(e){}}})}
+function dbNames(){return (indexedDB.databases?indexedDB.databases():Promise.resolve([])).then(function(a){return a.map(function(d){return d.name}).filter(Boolean)}).catch(function(){return []})}
+function dumpStore(db,sn){return new Promise(function(res,rej){var tx=db.transaction(sn,'readonly'),st=tx.objectStore(sn),rows=[],rq=st.openCursor();
+ rq.onsuccess=function(e){var c=e.target.result;if(c){rows.push([c.key,c.value]);c.continue()}else res({rows:rows,inline:st.keyPath!=null})};rq.onerror=function(){rej(rq.error)}})}
+function backup(opt){opt=opt||{};var out={app:'EnglishHub',v:1,t:Date.now(),origin:location.origin,media:!!opt.media,ls:{},idb:{}};
+ try{for(var i=0;i<LS.length;i++){var k=LS.key(i);if(!SKIP_LS.test(k))out.ls[k]=LS.getItem(k)}}catch(e){}
+ return dbNames().then(function(names){var seq=Promise.resolve();
+  names.forEach(function(n){if(!opt.media&&MEDIA_DB.test(n))return;
+   seq=seq.then(function(){return openDb(n).then(function(db){var stores=[].slice.call(db.objectStoreNames),o2=Promise.resolve();out.idb[n]={};
+     stores.forEach(function(sn){o2=o2.then(function(){return dumpStore(db,sn).then(function(d){return Promise.all(d.rows.map(function(r){return Promise.all([enc(r[0]),enc(r[1])])})).then(function(rows){out.idb[n][sn]={inline:d.inline,rows:rows}})})})});
+     return o2.then(function(){db.close()})}).catch(function(){})})});
+  return seq}).then(function(){ls('wfhub_lastbackup',String(Date.now()));return out})}
+function putRows(db,sn,pack){return new Promise(function(res){var n=0;try{var tx=db.transaction(sn,'readwrite'),st=tx.objectStore(sn);
+ pack.rows.forEach(function(r){try{var k=dec(r[0]),v=dec(r[1]);if(st.keyPath!=null)st.put(v);else st.put(v,k);n++}catch(e){}});
+ tx.oncomplete=function(){res(n)};tx.onerror=function(){res(n)};tx.onabort=function(){res(n)}}catch(e){res(n)}})}
+function restore(b){var rep={ls:0,lsMerged:0,idb:0,skippedDb:[],err:null};
+ if(!b||b.app!=='EnglishHub'||!b.ls)return Promise.reject(new Error('این فایل پشتیبان English Hub نیست.'));
+ Object.keys(b.ls).forEach(function(k){if(SKIP_LS.test(k))return;var v=b.ls[k];
+  try{
+   if(k==='wfsync_in_v1'){var a=JSON.parse(lg(k)||'{}'),c=JSON.parse(v);Object.keys(c).forEach(function(x){if(!a[x])a[x]=c[x]});ls(k,JSON.stringify(a));rep.lsMerged++}
+   else if(/^vocabBox_/.test(k)){var o=JSON.parse(lg(k)||'null'),n=JSON.parse(v);if(Array.isArray(o)&&Array.isArray(n)){var have={};o.forEach(function(x){have[String(x&&x.word).toLowerCase()]=1});n.forEach(function(x){if(!have[String(x&&x.word).toLowerCase()])o.push(x)});ls(k,JSON.stringify(o));rep.lsMerged++}else{ls(k,v);rep.ls++}}
+   else{ls(k,v);rep.ls++}
+  }catch(e){}});
+ return dbNames().then(function(names){var seq=Promise.resolve(),idb=b.idb||{};
+  Object.keys(idb).forEach(function(n){if(names.indexOf(n)<0){rep.skippedDb.push(n);return}
+   seq=seq.then(function(){return openDb(n).then(function(db){var o2=Promise.resolve();
+     Object.keys(idb[n]).forEach(function(sn){if(!db.objectStoreNames.contains(sn))return;o2=o2.then(function(){return putRows(db,sn,idb[n][sn]).then(function(c){rep.idb+=c})})});
+     return o2.then(function(){db.close()})}).catch(function(e){rep.err=String(e)})})});
+  return seq}).then(function(){return rep})}
+function saveFile(name,text,mime){try{var bl=new Blob([text],{type:mime||'application/json'}),u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){a.remove();URL.revokeObjectURL(u)},2000);return true}catch(e){return false}}
+function lastBackupDays(){var t=parseInt(lg('wfhub_lastbackup')||'0',10);return t?Math.floor((Date.now()-t)/864e5):null}
+
+/* ============ 4) SELF-TEST (run on the user's phone from index.html) ============ */
+function withTimeout(p,ms){return new Promise(function(res,rej){var t=setTimeout(function(){rej(new Error('timeout'))},ms);p.then(function(v){clearTimeout(t);res(v)},function(e){clearTimeout(t);rej(e)})})}
+function selfTest(){var R=[];function add(ok,name,detail){R.push({ok:ok,name:name,detail:detail||''})}
+ add(!!window.isSecureContext,'اتصال امن (https)',location.origin);
+ var lsOk=false;try{LS.setItem('__t','1');lsOk=LS.getItem('__t')==='1';LS.removeItem('__t')}catch(e){}
+ add(lsOk,'حافظهٔ localStorage','');
+ var vs=ranked(),b=bestFor(window);
+ add(vs.length>0,'صدای انگلیسی روی دستگاه',vs.length?(vs.length+' صدا؛ انتخاب فعلی: '+(b?b.v.name+' ('+b.v.lang+')':'—')):'هیچ صدایی پیدا نشد');
+ add(!!(window.SpeechRecognition||window.webkitSpeechRecognition),'تشخیص گفتار (SpeechRecognition)','');
+ add(!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia),'دسترسی به میکروفون (API)','');
+ add(!!(navigator.clipboard&&navigator.clipboard.writeText),'کلیپ‌بورد','');
+ add('serviceWorker' in navigator&&!!navigator.serviceWorker.controller,'سرویس‌ورکر فعال (هستهٔ مشترک داخل برنامه‌ها)',('serviceWorker' in navigator)?(navigator.serviceWorker.controller?'فعال':'هنوز فعال نشده؛ یک بار صفحه را بازنشانی کن'):'پشتیبانی نمی‌شود');
+ var P=[];
+ P.push(((navigator.storage&&navigator.storage.persisted)?navigator.storage.persisted():Promise.resolve(false)).then(function(x){add(!!x,'حافظهٔ پایدار (جلوگیری از پاک‌شدن خودکار)',x?'بله':'نه (دکمهٔ «درخواست حافظهٔ پایدار» را بزن)')}).catch(function(){add(false,'حافظهٔ پایدار','نامشخص')}));
+ P.push(dbNames().then(function(n){add(n.length>0,'پایگاه‌داده‌های IndexedDB',n.join(', ')||'هنوز ساخته نشده (هر پنج برنامه را یک بار باز کن)')}));
+ var t0=Date.now();
+ P.push(withTimeout(_f.call(window,'https://api.dictionaryapi.dev/api/v2/entries/en/hello',{cache:'no-store'}),7000).then(function(r){add(r.ok,'دسترسی به منبع ضبط‌های انسانی (dictionaryapi.dev)',(r.ok?'پاسخ در '+(Date.now()-t0)+' میلی‌ثانیه':'HTTP '+r.status))}).catch(function(e){add(false,'دسترسی به منبع ضبط‌های انسانی (dictionaryapi.dev)','بدون پاسخ؛ برنامه‌ها خودکار به صدای دستگاه برمی‌گردند')}));
+ return Promise.all(P).then(function(){return R})}
+function persist(){return (navigator.storage&&navigator.storage.persist)?navigator.storage.persist():Promise.resolve(false)}
+
+window.HUBCORE={ver:VER,voices:function(){return ranked()},best:function(){var b=bestFor(window);return b&&b.v},choose:function(v){if(v)ls(VK,v);else try{LS.removeItem(VK)}catch(e){}},chosen:chosenName,
+ say:function(text,rate){try{var u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=rate||.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}},
+ backup:backup,restore:restore,saveFile:saveFile,lastBackupDays:lastBackupDays,selfTest:selfTest,persist:persist,patchWin:patchWin,rank:rank};
+window.__HUBCORE=1;
+})();
