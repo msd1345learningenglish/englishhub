@@ -635,7 +635,9 @@ async function loadSaved(){
 }
 const LOADED=loadSaved();
 
-const byId=id=>M.find(m=>m.id===id);
+const VF={id:'__sync',n:'Sync',en:'کلمه‌های مشترک',fa:'کلمه‌های مشترک',still:'',key:'__sync__',name:'',size:0};
+const hasSync=()=>{try{return WFSYNC.foreign().length>0}catch(e){return false}};
+const byId=id=>M.find(m=>m.id===id)||(M.length?undefined:VF);
 const wordsOf=m=>lsGet('me_w_'+m.key,[]);
 function otherWords(m){m=m||byId(cur);const seen={},mine={},res=[];
   if(m)wordsOf(m).forEach(x=>{if(x&&x.w&&x.type!=='sent')mine[String(x.w).toLowerCase()]=1});
@@ -699,7 +701,7 @@ async function addFromFile(f){
 }
 
 /* ---------- صفحه‌ها ---------- */
-const UP={hub:'home',player:'hub',ov:'hub'};
+const UP={hub:'home',player:'hub',get ov(){return M.length?'hub':'home'}};
 function setView(v){setTimeout(()=>{try{mvDockSync()}catch(e){}},0);if(v!=='player'){const r=document.getElementById('wfRet');if(r)r.style.display='none'}
   view=v;$('fab').hidden=$('homeb').hidden=$('boxb').hidden=!(v==='player'||v==='ov'||v==='hub');$('editb').hidden=$('sentb').hidden=$('srchb').hidden=$('prxb').hidden=!(v==='player'||v==='ov');
   $('home').hidden=v!=='home';$('hub').hidden=v!=='hub';
@@ -878,7 +880,7 @@ async function fillMeanings(m){
 function prepWJ(only){
   const ctx=lsGet('wj_ctx_v2',{}),meta={};
   const ALL=[];(only?[only].concat(M.filter(o=>o.id!==only.id)):M).forEach(o=>wordsOf(o).forEach(x=>ALL.push(x)));
-  M.forEach(m=>{
+  (M.length?M:[VF]).forEach(m=>{
     const file=mfile(m),seen={},arr=[];
     ALL.forEach(x=>{
       if(!x||!x.w||x.type==='sent')return;const k=String(x.w).toLowerCase();if(seen[k])return;seen[k]=1;
@@ -1009,10 +1011,11 @@ function chsRender(){
   const wji='<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><polyline points="12 9 12 13 14.5 14.5"/><line x1="10" y1="2.5" x2="14" y2="2.5"/></svg>';
   const all=[['wj',wji,'Word Journey','واژه‌ی امروز · سفر واژه‌ها در منابع واقعی'],['wf','🌳','Word Family','ریشه و شکل‌های کلمه · کجا دیدمش'],['pt','<svg viewBox="0 0 24 24" fill="none" stroke="#7fe3c1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4.2-1 10-10a2.1 2.1 0 0 0-3-3l-10 10z"/><path d="M13.5 7.5l3 3"/></svg>','Sentence Lab','تمرین جمله · تصحیح با هوش مصنوعی · آرشیو و پرینت'],['sl','<svg viewBox="0 0 24 24" fill="none" stroke="#ff9aa0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.500H12l-4.500 3.500V16.500H4A1.5 1.500 0 0 1 2.500 15V7A1.5 1.500 0 0 1 4 5.500z"/><path d="M12 8.500v3.500M12 14.200v.1"/></svg>','Slang Lab','اسلنگ، اصطلاح و فحش · بدون سانسور · آرشیو شما']].concat(items.map(i=>[i[0],fa(i[0]),i[1],i[2]]));
   $('chsList').innerHTML=all.map(i=>'<button class="fcard'+(i[0]===last?' on':'')+'" data-k="'+i[0]+'"><div class="ic">'+i[1]+'</div><div class="tx"><b'+(i[0]==='wj'||i[0]==='wf'||i[0]==='pt'||i[0]==='sl'?' dir="ltr" style="justify-content:flex-end"':'')+'>'+i[2]+'</b><span>'+i[3]+'</span></div></button>').join('');
+  if(!M.length)$('chsList').querySelectorAll('[data-k="3"],[data-k="4"]').forEach(b=>b.remove());
 }
 function chsOpen(){
-  if(!M.length){toast('اول یک پادکست اضافه کن');return}
-  if(!cur||!byId(cur))cur=lsGet('pc_last','')&&byId(lsGet('pc_last',''))?lsGet('pc_last',''):M[0].id;
+  if(!M.length&&!hasSync()){toast('اول یک پادکست اضافه کن یا در یکی از برنامه‌ها کلمه انتخاب کن');return}
+  if(!cur||!byId(cur)||(!M.length&&cur!=='__sync'))cur=M.length?(lsGet('pc_last','')&&byId(lsGet('pc_last',''))?lsGet('pc_last',''):M[0].id):'__sync';
   chsRender();$('chs').hidden=false;
 }
 $('chsBack').onclick=()=>{$('chs').hidden=true};
@@ -1656,7 +1659,7 @@ if(!IS_STORY){try{
  var _ow=otherWords;otherWords=function(m){var res=_ow.apply(this,arguments),seen={};res.forEach(function(x){seen[String(x.w).toLowerCase()]=1});
   try{m=m||byId(cur);if(m)wordsOf(m).forEach(function(x){if(x&&x.w)seen[String(x.w).toLowerCase()]=1})}catch(e){}
   foreign().forEach(function(it){var k=it.w.toLowerCase();if(seen[k])return;seen[k]=1;res.push({w:it.w,fa:it.fa,s:it.s||'',sfa:it.sfa||'',_film:it.src,_sync:1})});return res};
- var _pw=prepWJ;prepWJ=function(){var meta=_pw.apply(this,arguments);try{var f=foreign(),ctx=g('wj_ctx_v2',{});M.forEach(function(m){var file=mfile(m),k='vocabBox_'+file,arr=g(k,[]),seen={};arr.forEach(function(x){seen[String(x.word).toLowerCase()]=1});f.forEach(function(it){var w=it.w.toLowerCase();if(seen[w])return;seen[w]=1;arr.push({word:it.w,meaning:it.fa});if(it.s)ctx[file+'|'+w]={s:it.s,fa:it.sfa||''}});if(arr.length)s(k,arr)});s('wj_ctx_v2',ctx)}catch(e){}return meta};
+ var _pw=prepWJ;prepWJ=function(){var meta=_pw.apply(this,arguments);try{var f=foreign(),ctx=g('wj_ctx_v2',{});(M.length?M:[VF]).forEach(function(m){var file=mfile(m),k='vocabBox_'+file,arr=g(k,[]),seen={};arr.forEach(function(x){seen[String(x.word).toLowerCase()]=1});f.forEach(function(it){var w=it.w.toLowerCase();if(seen[w])return;seen[w]=1;arr.push({word:it.w,meaning:it.fa});if(it.s)ctx[file+'|'+w]={s:it.s,fa:it.sfa||''}});if(arr.length)s(k,arr)});s('wj_ctx_v2',ctx)}catch(e){}return meta};
 }catch(e){}}
 
 /* ---- clipboard ---- */
