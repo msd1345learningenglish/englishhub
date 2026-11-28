@@ -1,0 +1,12 @@
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>English Hub</title>
+<style>body{margin:0;background:#0b1226;color:#f1f5f9;font:16px/1.7 system-ui,Tahoma,sans-serif;padding:18px}h1{font-size:20px;color:#eab308;margin:0 0 4px}a.c{display:block;margin:10px 0;padding:14px 16px;border:1px solid #3d4d82;border-radius:14px;background:#141d44;color:#f0d7ac;text-decoration:none;font-weight:700}a.c small{display:block;color:#9fb0d8;font-weight:400;font-size:12.5px}#st{margin-top:16px;padding:12px;border-radius:12px;background:#111e36;font-size:13px}</style></head><body>
+<h1>English Hub</h1><div style="color:#9fb0d8;font-size:13px">هر پنج بخش را از همین صفحه باز کن تا همه در یک حافظهٔ مشترک بمانند.</div>
+<a class="c" href="Story1.html">📖 Story 1<small>لایبرری استوری ۱</small></a>
+<a class="c" href="Story2.html">📖 Story 2<small>لایبرری استوری ۲</small></a>
+<a class="c" href="Movie.html">🎬 Movie<small>لایبرری مووی</small></a>
+<a class="c" href="Podcast.html">🎧 Podcast<small>لایبرری پادکست</small></a>
+<a class="c" href="TV_Radio.html">📺 TV &amp; Radio<small>لایبرری تیوی و رادیو</small></a>
+<div id="st">…</div>
+<script>(function(){var n={story1:'Story 1',story2:'Story 2',movie:'Movie',podcast:'Podcast',tv:'TV & Radio'},h='<b>وضعیت حافظهٔ مشترک</b><br>',any=0;
+try{Object.keys(n).forEach(function(a){var o=JSON.parse(localStorage.getItem('wfhub_led_'+a)||'null');if(o&&o.items){any++;h+='✓ '+n[a]+' — '+o.items.length+' کلمه<br>'}else h+='✗ '+n[a]+' — هنوز باز نشده<br>'})}catch(e){h+='حافظه در دسترس نیست'}
+h+='<div style="direction:ltr;color:#9fb0d8;margin-top:6px;font-size:11px">'+location.protocol+'//'+location.host+' · secure='+(window.isSecureContext?'yes':'no')+'</div>';document.getElementById('st').innerHTML=h})()</script></body></html>
