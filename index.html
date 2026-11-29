@@ -1,5 +1,5 @@
-<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>English Hub</title>
-<style>body{margin:0;background:#0b1226;color:#f1f5f9;font:16px/1.7 system-ui,Tahoma,sans-serif;padding:18px;max-width:640px;margin-inline:auto}h1{font-size:20px;color:#eab308;margin:0 0 4px}
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Learning English Hub</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap">
+<style>body{margin:0;background:#0b1226;color:#f1f5f9;font:16px/1.7 system-ui,Tahoma,sans-serif;padding:18px;max-width:640px;margin-inline:auto}h1{font:700 34px/1.15 "Playfair Display",Georgia,"Times New Roman",serif;letter-spacing:.4px;text-align:center;margin:22px 0 4px;background:linear-gradient(180deg,#fff1c2,#eab308 62%,#b8862a);-webkit-background-clip:text;background-clip:text;color:transparent;direction:ltr}h1 small{display:block;font:italic 600 15px "Playfair Display",Georgia,serif;letter-spacing:3.5px;color:#9fb0d8;-webkit-text-fill-color:#9fb0d8;margin-top:4px}.rule{width:64px;height:2px;margin:6px auto 20px;border-radius:2px;background:linear-gradient(90deg,transparent,#eab308,transparent)}
 a.c{display:block;margin:10px 0;padding:14px 16px;border:1px solid #3d4d82;border-radius:14px;background:#141d44;color:#f0d7ac;text-decoration:none;font-weight:700}a.c small{display:block;color:#9fb0d8;font-weight:400;font-size:12.5px}
 .box{margin-top:14px;padding:12px;border-radius:12px;background:#111e36;font-size:13px}.box b{color:#f0d7ac}
 button{font:600 13.5px system-ui,Tahoma;border:1px solid #3d4d82;background:#1a2757;color:#f0d7ac;border-radius:10px;padding:9px 12px;margin:4px 0 0 6px;cursor:pointer}button.g{background:#1f4d3d;border-color:#3f8f72}button.r{background:#4a1f2a;border-color:#8f3f55}
@@ -7,8 +7,7 @@ button{font:600 13.5px system-ui,Tahoma;border:1px solid #3d4d82;background:#1a2
 #ban{display:none;background:#4a3a12;border:1px solid #b8862a;color:#ffe9b0;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:13px}
 .v{display:flex;gap:6px;align-items:center;margin-top:6px;direction:ltr;font-size:12.5px;border-bottom:1px solid #1f2d52;padding-bottom:4px}.v span{flex:1}
 details summary{cursor:pointer;color:#f0d7ac;font-weight:700}</style></head><body>
-<div id="ban"></div>
-<h1>English Hub</h1><div class="mut">هر پنج بخش را از همین صفحه باز کن تا همه در یک حافظهٔ مشترک بمانند.</div>
+<h1>Learning English<small>HUB</small></h1><div class="rule"></div>
 <a class="c" href="Story1.html">📖 Story 1<small>لایبرری استوری ۱</small></a>
 <a class="c" href="Story2.html">📖 Story 2<small>لایبرری استوری ۲</small></a>
 <a class="c" href="Movie.html">🎬 Movie<small>لایبرری مووی</small></a>
@@ -46,12 +45,9 @@ var NOSW='wfhub_nosw';
 try{if('serviceWorker' in navigator&&localStorage.getItem(NOSW)!=='1')navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}
 $('swOff').onclick=function(){try{localStorage.setItem(NOSW,'1')}catch(e){}if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}).then(function(){$('swMsg').textContent='غیرفعال شد. صفحه را یک بار بازنشانی کن.'});else $('swMsg').textContent='سرویس‌ورکر پشتیبانی نمی‌شود.'};
 $('swOn').onclick=function(){try{localStorage.removeItem(NOSW)}catch(e){}if(navigator.serviceWorker)navigator.serviceWorker.register('sw.js').then(function(){$('swMsg').textContent='فعال شد. صفحه را یک بار بازنشانی کن.'}).catch(function(){$('swMsg').textContent='فعال‌سازی ممکن نشد.'})};
-/* weekly backup reminder */
-var d=HUBCORE.lastBackupDays(),ban=$('ban');
-if(d===null){ban.style.display='block';ban.textContent='هنوز هیچ فایل پشتیبانی نگرفته‌ای. پایین‌تر «ساخت فایل پشتیبان» را بزن.'}else if(d>=7){ban.style.display='block';ban.textContent='آخرین پشتیبان '+d+' روز پیش بوده. وقت یک پشتیبان تازه است.'}
 /* backup */
 $('bkMake').onclick=function(){var m=$('bkMsg');m.textContent='در حال ساخت…';HUBCORE.backup({media:$('bkMedia').checked}).then(function(o){var t=JSON.stringify(o),mb=(t.length/1048576).toFixed(2),st=new Date().toISOString().slice(0,10);
- var ok=HUBCORE.saveFile('EnglishHub_backup_'+st+'.json',t);m.innerHTML=(ok?'<span class="ok">فایل ساخته شد</span>':'<span class="bad">ساخت فایل ممکن نشد</span>')+' — حجم حدود '+mb+' مگابایت · '+Object.keys(o.ls).length+' کلید حافظه · '+Object.keys(o.idb).length+' پایگاه‌داده';ban.style.display='none'}).catch(function(e){m.innerHTML='<span class="bad">خطا: '+e.message+'</span>'})};
+ var ok=HUBCORE.saveFile('EnglishHub_backup_'+st+'.json',t);m.innerHTML=(ok?'<span class="ok">فایل ساخته شد</span>':'<span class="bad">ساخت فایل ممکن نشد</span>')+' — حجم حدود '+mb+' مگابایت · '+Object.keys(o.ls).length+' کلید حافظه · '+Object.keys(o.idb).length+' پایگاه‌داده'}).catch(function(e){m.innerHTML='<span class="bad">خطا: '+e.message+'</span>'})};
 $('bkRestore').onclick=function(){$('bkFile').click()};
 $('bkFile').onchange=function(){var f=this.files&&this.files[0],m=$('bkMsg');if(!f)return;var rd=new FileReader();rd.onload=function(){var b;try{b=JSON.parse(rd.result)}catch(e){m.innerHTML='<span class="bad">فایل خوانده نشد.</span>';return}
  m.textContent='در حال بازیابی…';HUBCORE.restore(b).then(function(r){m.innerHTML='<span class="ok">بازیابی شد.</span> '+r.ls+' کلید جایگزین، '+r.lsMerged+' کلید ادغام، '+r.idb+' رکورد پایگاه‌داده'+(r.skippedDb.length?'<br><span class="warn">این پایگاه‌داده‌ها هنوز ساخته نشده‌اند و رد شدند: '+r.skippedDb.join(', ')+' (هر پنج برنامه را یک بار باز کن و دوباره بازیابی کن)</span>':'')+'<br>حالا هر برنامه را باز کن.'}).catch(function(e){m.innerHTML='<span class="bad">'+e.message+'</span>'})};rd.readAsText(f);this.value=''};
