@@ -1584,7 +1584,7 @@ const LDB={db:null,open(){return this.db?Promise.resolve(this.db):new Promise((r
  async get(k){const d=await this.open();return new Promise((res,rej)=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error)})},
  async put(k,v){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}};
 const LIB_BK='<svg viewBox="0 0 24 24"><path d="M12 6.5C10.2 5.2 7.5 4.8 4 5v12.5c3.5-.2 6.2.2 8 1.5 1.8-1.3 4.5-1.7 8-1.5V5c-3.5-.2-6.2.2-8 1.5z"/><path d="M12 6.5V19"/><path d="M15.5 9.5h2.2M15.5 12.5h2.2"/></svg>';
-function libRowsHtml(){
+function libRowsHtml(){return '';
   const q=normQ($('q').value);if(q&&!/librar|کتابخانه|story|داستان/i.test(q+' library'))return '';
   return '<div class="lsep">— Story Libraries —</div>'+Object.keys(LIBS).map(k=>{const L=LIBS[k];
     return '<div class="lrow '+L.cls+'" role="button" tabindex="0" data-lib="'+k+'"><span class="rp" data-lrp="'+k+'" title="انتخاب دوباره فایل" aria-label="انتخاب دوباره فایل"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></span>'+
@@ -2275,4 +2275,49 @@ window.WFLIVE={open:open};
 })();
 
 </script>
-</body></html>
+<style>/*SLIM1*/
+.slimhd{margin:14px 4px 6px;font:700 12.5px/1.6 Vazirmatn,Tahoma,system-ui,sans-serif;color:#9fb0d8;letter-spacing:.3px;text-align:right;direction:rtl}
+details.slimtools{margin:14px 0 8px;border:1px solid #2c3a5c;border-radius:14px;background:rgba(16,26,46,.55);direction:rtl;text-align:right}
+details.slimtools>summary{cursor:pointer;padding:12px 14px;font:700 13.5px Vazirmatn,Tahoma,system-ui,sans-serif;color:#b9c8ea;list-style:none}
+details.slimtools>summary::-webkit-details-marker{display:none}
+details.slimtools[open]>summary{border-bottom:1px solid #2c3a5c}
+details.slimtools>.in{padding:6px 10px 10px;display:flex;flex-direction:column;gap:8px}
+details.slimtools>.in>*{margin:0!important}
+details.slimtools .note{font:12px/1.9 Vazirmatn,Tahoma,system-ui,sans-serif;color:#93a4c8;padding:2px 4px}
+</style><script>/*SLIM1-js*/
+(function(){
+function $(i){return document.getElementById(i)}
+function hide(e){if(e){e.hidden=true;e.style.display='none'}}
+function txt(e){return (e.innerText||e.textContent||'').replace(/\s+/g,' ')}
+function slim(){
+ var w=document.querySelector('#home .wrap');if(!w)return false;
+ var list=$('list'),hrow=w.querySelector('.hrow'),sr=$('wfsrBtn'),tr=$('wftrBtn');if(!list||!hrow||!sr||!tr)return false;
+ if(!w.dataset.slim){
+  var search=w.querySelector('.search');
+  var kids=[].slice.call(w.children);
+  var add=$('addCard'),addrow=w.querySelector('.addrow'),multi=kids.filter(function(e){return e.tagName==='LABEL'&&/یک‌جا/.test(txt(e))})[0];
+  var pdf=kids.filter(function(e){return /PDF و Word/.test(txt(e))&&!e.querySelector('#list')})[0];
+  var bk=kids.filter(function(e){return e.querySelector&&e.querySelector('#bkExp')})[0];
+  var upd=kids.filter(function(e){return e.tagName==='LABEL'&&/بروزرسانی برنامه/.test(txt(e))})[0];
+  var subs=kids.filter(function(e){return e.tagName==='P'&&e.classList.contains('sub')});
+  hide($('wfTvBtn'));hide($('wfLiveBtn'));
+  if(upd)upd.remove();subs.forEach(function(p){p.remove()});
+  /* order: title, search, list, add controls, flashes, tools */
+  var anchor=search||w.children[0];
+  anchor.insertAdjacentElement('afterend',list);
+  var last=list;[add,addrow,multi].forEach(function(e){if(e){last.insertAdjacentElement('afterend',e);last=e}});
+  var hd=document.createElement('div');hd.className='slimhd';hd.textContent='🃏 تمرین و ابزار کلمه';last.insertAdjacentElement('afterend',hd);
+  hd.insertAdjacentElement('afterend',hrow);hrow.insertAdjacentElement('afterend',sr);sr.insertAdjacentElement('afterend',tr);
+  var d=document.createElement('details');d.className='slimtools';
+  d.innerHTML='<summary>🧰 ابزارها، پشتیبان و انتقال</summary><div class="in"><div class="note">همگام‌سازی کلمه‌ها خودکار است. «بازگردانی» برای آوردن پشتیبان نسخه‌ی قدیمی است؛ پشتیبان‌گیری کامل همه‌ی برنامه‌ها در <a href="index.html" style="color:#7fe3c1">صفحه‌ی اصلی</a> است.</div></div>';
+  tr.insertAdjacentElement('afterend',d);
+  var inn=d.querySelector('.in');
+  [pdf,bk,$('wfsyBtn')].forEach(function(e){if(e)inn.appendChild(e)});
+  w.dataset.slim='1';
+ }
+ hide($('wfTvBtn'));hide($('wfLiveBtn'));
+ var b2=$('wfsyBtn'),d2=w.querySelector('details.slimtools');if(b2&&d2&&b2.parentNode!==d2.querySelector('.in'))d2.querySelector('.in').appendChild(b2);
+ return true}
+var n=0;(function tick(){try{slim()}catch(e){}if(n++<12)setTimeout(tick,n<4?400:1500)})();
+})();
+</script></body></html>
