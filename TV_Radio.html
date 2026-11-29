@@ -699,7 +699,7 @@ async function addFromFile(f){
 }
 
 /* ---------- صفحه‌ها ---------- */
-const UP={hub:'home',player:'hub',ov:'hub'};
+const UP={hub:'home',player:'hub',ov:'home'};
 function setView(v){setTimeout(()=>{try{mvDockSync()}catch(e){}},0);if(v!=='player'){const r=document.getElementById('wfRet');if(r)r.style.display='none'}
   view=v;$('fab').hidden=$('homeb').hidden=$('boxb').hidden=!(v==='player'||v==='ov'||v==='hub');$('editb').hidden=$('sentb').hidden=$('srchb').hidden=$('prxb').hidden=!(v==='player'||v==='ov');
   $('home').hidden=v!=='home';$('hub').hidden=v!=='hub';
@@ -1585,7 +1585,7 @@ const LDB={db:null,open(){return this.db?Promise.resolve(this.db):new Promise((r
  async get(k){const d=await this.open();return new Promise((res,rej)=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error)})},
  async put(k,v){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}};
 const LIB_BK='<svg viewBox="0 0 24 24"><path d="M12 6.5C10.2 5.2 7.5 4.8 4 5v12.5c3.5-.2 6.2.2 8 1.5 1.8-1.3 4.5-1.7 8-1.5V5c-3.5-.2-6.2.2-8 1.5z"/><path d="M12 6.5V19"/><path d="M15.5 9.5h2.2M15.5 12.5h2.2"/></svg>';
-function libRowsHtml(){
+function libRowsHtml(){return '';
   const q=normQ($('q').value);if(q&&!/librar|کتابخانه|story|داستان/i.test(q+' library'))return '';
   return '<div class="lsep">— Story Libraries —</div>'+Object.keys(LIBS).map(k=>{const L=LIBS[k];
     return '<div class="lrow '+L.cls+'" role="button" tabindex="0" data-lib="'+k+'"><span class="rp" data-lrp="'+k+'" title="انتخاب دوباره فایل" aria-label="انتخاب دوباره فایل"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></span>'+
@@ -2291,7 +2291,7 @@ function play(s){stop();if(s.type==='external'){try{window.open(s.url,'_blank','
   tm=setTimeout(function(){if(!ok&&!ended)setSt('هنوز تصویر دریافت نشده؛ احتمال محدودیت منطقه‌ای، اینترنت یا مسدود بودن لینک وجود دارد.',1)},20000);
   list()}
 
-function list(){var h='';var __all=stations(),__tv=__all.filter(function(s){return s.type!=='radio'}),__rd=__all.filter(function(s){return s.type==='radio'});[['<div class="sec">📺 TV — تلویزیون</div>',__tv],['<div class="sec">📻 Radio — رادیو</div>',__rd]].forEach(function(g){if(!g[1].length)return;h+=g[0];g[1].forEach(function(s){var a=s.id===cur,mine=D.mine.indexOf(s)>=0;h+='<div class="card'+(a?' pl':'')+'"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><b>'+esc(s.name)+'</b><br><span class="tag">'+esc(s.accent||'Native English')+'</span></div><button type="button" class="'+(a?'on':'pri')+'" data-p="'+esc(s.id)+'">'+(a?'🔊 در حال پخش':'▶ پخش')+'</button></div>'+(s.desc?'<div style="font-size:12.5px;color:#9fb0d8;margin-top:6px">'+esc(s.desc)+'</div>':'')+'<div class="row" style="margin-top:6px">'+(s.type==='youtube'?'<button type="button" data-open="'+esc(s.id)+'" style="padding:6px 10px;font-size:12px">↗ بازکردن کانال رسمی</button>':'')+'<button type="button" data-x="'+esc(s.id)+'" style="padding:6px 10px;font-size:12px">🗑 حذف</button></div></div>'})});
+function list(){var h='';var __all=stations().filter(function(s){return !MODE||(MODE==='radio'?s.type==='radio':s.type!=='radio')}),__tv=__all.filter(function(s){return s.type!=='radio'}),__rd=__all.filter(function(s){return s.type==='radio'});[['<div class="sec">📺 TV — تلویزیون</div>',__tv],['<div class="sec">📻 Radio — رادیو</div>',__rd]].forEach(function(g){if(!g[1].length)return;h+=g[0];g[1].forEach(function(s){var a=s.id===cur,mine=D.mine.indexOf(s)>=0;h+='<div class="card'+(a?' pl':'')+'"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><b>'+esc(s.name)+'</b><br><span class="tag">'+esc(s.accent||'Native English')+'</span></div><button type="button" class="'+(a?'on':'pri')+'" data-p="'+esc(s.id)+'">'+(a?'🔊 در حال پخش':'▶ پخش')+'</button></div>'+(s.desc?'<div style="font-size:12.5px;color:#9fb0d8;margin-top:6px">'+esc(s.desc)+'</div>':'')+'<div class="row" style="margin-top:6px">'+(s.type==='youtube'?'<button type="button" data-open="'+esc(s.id)+'" style="padding:6px 10px;font-size:12px">↗ بازکردن کانال رسمی</button>':'')+'<button type="button" data-x="'+esc(s.id)+'" style="padding:6px 10px;font-size:12px">🗑 حذف</button></div></div>'})});
   $('lvList').innerHTML=h;
   Array.prototype.forEach.call($('lvList').querySelectorAll('[data-p]'),function(b){b.onclick=function(){var s=stations().filter(function(x){return x.id===b.getAttribute('data-p')})[0];if(s)play(s)}});
   Array.prototype.forEach.call($('lvList').querySelectorAll('[data-open]'),function(b){b.onclick=function(){var s=stations().filter(function(x){return x.id===b.getAttribute('data-open')})[0];if(s&&s.url)try{window.open(s.url,'_blank','noopener')}catch(e){}}});
@@ -2335,11 +2335,79 @@ if(SR){$('lvMic').style.display='';$('lvMic').onclick=function(){if(rec){try{rec
   rec.onresult=function(e){var t='';for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;$('lvW').value=t};
   rec.onend=function(){rec=null;$('lvMic').classList.remove('on');if($('lvW').value)$('lvCs').textContent='متن شنیده‌شده در کادر است؛ ویرایش کن و 🔍 را بزن.'};rec.onerror=function(e){rec=null;$('lvMic').classList.remove('on');$('lvCs').textContent='تشخیص گفتار ممکن نشد ('+(e&&e.error)+').'};
   try{rec.start()}catch(e){rec=null}}}
-function open(){load();ov.style.display='flex';list();caught()}
-var btn=document.createElement('button');btn.id='wfLiveBtn';btn.type='button';btn.innerHTML='<span class="ic">📻</span><span>TV & Radio زنده — شنیدن + زیرنویس + شکار کلمه</span>';btn.onclick=open;
+var MODE='';function open(m){load();MODE=(m==='tv'||m==='radio')?m:'';var tt=ov.querySelector('.hd span');if(tt)tt.textContent=MODE==='tv'?'📺 TV — تلویزیون زنده':MODE==='radio'?'📻 Radio — رادیو زنده':'📺 TV & Radio';ov.style.display='flex';list();caught()}
+var btn=document.createElement('button');btn.id='wfLiveBtn';btn.type='button';btn.innerHTML='<span class="ic">📻</span><span>TV & Radio زنده — شنیدن + زیرنویس + شکار کلمه</span>';btn.onclick=function(){open('radio')};
 var a=$('wfTvBtn')||$('wfsrBtn');if(a&&a.parentNode)a.parentNode.insertBefore(btn,a.nextSibling);else document.body.insertBefore(btn,document.body.firstChild);
 window.WFLIVE={open:open};
 })();
 
+</script>
+<style>/*SLIM1*/
+.slimhd{margin:14px 4px 6px;font:700 12.5px/1.6 Vazirmatn,Tahoma,system-ui,sans-serif;color:#9fb0d8;letter-spacing:.3px;text-align:right;direction:rtl}
+details.slimtools{margin:14px 0 8px;border:1px solid #2c3a5c;border-radius:14px;background:rgba(16,26,46,.55);direction:rtl;text-align:right}
+details.slimtools>summary{cursor:pointer;padding:12px 14px;font:700 13.5px Vazirmatn,Tahoma,system-ui,sans-serif;color:#b9c8ea;list-style:none}
+details.slimtools>summary::-webkit-details-marker{display:none}
+details.slimtools[open]>summary{border-bottom:1px solid #2c3a5c}
+details.slimtools>.in{padding:6px 10px 10px;display:flex;flex-direction:column;gap:8px}
+details.slimtools>.in>*{margin:0!important}
+details.slimtools .note{font:12px/1.9 Vazirmatn,Tahoma,system-ui,sans-serif;color:#93a4c8;padding:2px 4px}
+.tvrow{display:flex;gap:12px;margin:6px 0 4px}.tvrow>button{flex:1;min-height:150px;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:14px 8px;border-radius:20px;text-align:center}.tvrow .ic{font-size:54px;line-height:1}.tvrow b{font-size:22px;letter-spacing:.5px}.tvrow small{font-size:11.5px;opacity:.8;line-height:1.6}</style><script>/*SLIM1-js*/
+(function(){
+function $(i){return document.getElementById(i)}
+function hide(e){if(e){e.hidden=true;e.style.display='none'}}
+function txt(e){return (e.innerText||e.textContent||'').replace(/\s+/g,' ')}
+function slim(){
+ var w=document.querySelector('#home .wrap');if(!w)return false;
+ var list=$('list'),hrow=w.querySelector('.hrow'),sr=$('wfsrBtn'),tr=$('wftrBtn');if(!list||!hrow||!sr||!tr)return false;
+ if(!w.dataset.slim){
+  var search=w.querySelector('.search');
+  var kids=[].slice.call(w.children);
+  var add=$('addCard'),addrow=w.querySelector('.addrow'),multi=kids.filter(function(e){return e.tagName==='LABEL'&&/یک‌جا/.test(txt(e))})[0];
+  var pdf=kids.filter(function(e){return /PDF و Word/.test(txt(e))&&!e.querySelector('#list')})[0];
+  var bk=kids.filter(function(e){return e.querySelector&&e.querySelector('#bkExp')})[0];
+  var upd=kids.filter(function(e){return e.tagName==='LABEL'&&/بروزرسانی برنامه/.test(txt(e))})[0];
+  var subs=kids.filter(function(e){return e.tagName==='P'&&e.classList.contains('sub')});
+  
+  if(upd)upd.remove();subs.forEach(function(p){p.remove()});
+  /* order: title, search, list, add controls, flashes, tools */
+  var anchor=search||w.children[0];
+  anchor.insertAdjacentElement('afterend',list);
+  var last=list;[add,addrow,multi].forEach(function(e){if(e){last.insertAdjacentElement('afterend',e);last=e}});
+  var hd=document.createElement('div');hd.className='slimhd';hd.textContent='🃏 تمرین و ابزار کلمه';last.insertAdjacentElement('afterend',hd);
+  var tvb=$('wfTvBtn'),lvb=$('wfLiveBtn');var row=document.createElement('div');row.className='tvrow';function big(b,ic,nm,sub){if(!b)return;b.innerHTML='<span class=ic>'+ic+'</span><b>'+nm+'</b><small>'+sub+'</small>';row.appendChild(b)}big(tvb,'📺','TV','شبکه‌های زنده + برش با زیرنویس');big(lvb,'📻','Radio','رادیوهای زنده آمریکایی');var tt=w.children[0];tt.insertAdjacentElement('afterend',row);Array.prototype.forEach.call(tt.querySelectorAll('*'),function(e){if(e.children.length===0&&/روی هر فیلم/.test(txt(e)))e.style.display='none'});[search,list,add,addrow,multi].forEach(function(e){if(e)e.style.display='none'});row.insertAdjacentElement('afterend',hd);hd.insertAdjacentElement('afterend',hrow);hrow.insertAdjacentElement('afterend',sr);sr.insertAdjacentElement('afterend',tr);
+  var d=document.createElement('details');d.className='slimtools';
+  d.innerHTML='<summary>🧰 ابزارها، پشتیبان و انتقال · نسخه ۲۹-د</summary><div class="in"><div class="note">همگام‌سازی کلمه‌ها خودکار است. «بازگردانی» برای آوردن پشتیبان نسخه‌ی قدیمی است؛ پشتیبان‌گیری کامل همه‌ی برنامه‌ها در <a href="index.html" style="color:#7fe3c1">صفحه‌ی اصلی</a> است.</div></div>';
+  tr.insertAdjacentElement('afterend',d);
+  var inn=d.querySelector('.in');
+  [pdf,bk,$('wfsyBtn')].forEach(function(e){if(e)inn.appendChild(e)});
+  w.dataset.slim='1';
+ }
+ 
+ var b2=$('wfsyBtn'),d2=w.querySelector('details.slimtools');if(b2&&d2&&b2.parentNode!==d2.querySelector('.in'))d2.querySelector('.in').appendChild(b2);
+ return true}
+var n=0;(function tick(){try{slim()}catch(e){}if(n++<12)setTimeout(tick,n<4?400:1500)})();
+})();
+</script><script>/*SLIM1-tv*/
+(function(){
+function $(i){return document.getElementById(i)}
+var sh=document.createElement('div');sh.id='tvSheet';
+sh.style.cssText='position:fixed;inset:0;z-index:2147483200;background:rgba(5,9,20,.82);display:none;align-items:flex-end;justify-content:center;direction:rtl;font-family:Vazirmatn,Tahoma,system-ui,sans-serif';
+var bs='display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 12px;border-radius:16px;border:1.5px solid #4aa3e8;background:#16264a;color:#eaf3ff;font:800 16px Vazirmatn,Tahoma,system-ui,sans-serif;cursor:pointer';
+sh.innerHTML='<div style="width:100%;max-width:520px;background:#101a31;border:1px solid #2c3a5c;border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px">'
++'<div style="font:800 17px Vazirmatn,Tahoma,sans-serif;color:#ffd166;text-align:center">📺 TV</div>'
++'<button id="tvA" type="button" style="'+bs+'">📡 شبکه‌های زنده تلویزیون<small style="font-weight:500;opacity:.8">ABC · CBS · CNN · NBC · DW · France 24 · Bloomberg · NASA…</small></button>'
++'<button id="tvB" type="button" style="'+bs+'">✂️ برش با پخش و زیرنویس<small style="font-weight:500;opacity:.8">لینک یا فایل خودت</small></button>'
++'<button id="tvC" type="button" style="'+bs+';border-color:#2c3a5c;background:transparent;font-size:14px;padding:10px">بستن</button></div>';
+document.body.appendChild(sh);
+function wire(){var t=$('wfTvBtn'),l=$('wfLiveBtn');if(!t||!l||!window.WFTV||!window.WFLIVE)return false;
+ t.onclick=function(){sh.style.display='flex'};
+ l.onclick=function(){WFLIVE.open('radio')};
+ $('tvA').onclick=function(){sh.style.display='none';WFLIVE.open('tv')};
+ $('tvB').onclick=function(){sh.style.display='none';WFTV.open()};
+ $('tvC').onclick=function(){sh.style.display='none'};
+ sh.onclick=function(e){if(e.target===sh)sh.style.display='none'};
+ return true}
+var n=0;(function t(){var ok=false;try{ok=wire()}catch(e){}if(!ok&&n++<30)setTimeout(t,300)})();
+})();
 </script>
 </body></html>
