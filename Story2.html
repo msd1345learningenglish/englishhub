@@ -1910,7 +1910,7 @@ function addItem(it){var c=clean(it);if(!c.w)return false;var pool=g(IN,{}),k=ke
 /* ---- pick: any word the user explicitly chooses (Explore / Family / search / flash) becomes a shared word everywhere ---- */
 function lc(x){return String(x||'').toLowerCase().trim()}
 function known(w){try{if(own().some(function(x){return lc(x.w)===w}))return true}catch(e){}try{return foreign().some(function(x){return lc(x.w)===w})}catch(e){return false}}
-function pick(w,fa,s,sfa){w=lc(w).replace(/[^a-z'’\- ]/g,'').replace(/\s+/g,' ').trim();if(!w||w.length<2||w.length>40)return false;if(known(w))return false;
+function pick(w,fa,s,sfa){w=lc(w).replace(/[^a-z'’\- ]/g,'').replace(/\s+/g,' ').trim();if(!w||w.length<2||w.length>40)return false;if(known(w)){try{LS.setItem('wfhub_lastw',JSON.stringify({w:w,t:Date.now(),app:'explore'}))}catch(e){}return false}
  var it={w:w,fa:fa||'',s:s||'',sfa:sfa||'',src:'Explore',app:'explore'};
  if(!it.fa){try{var d=window.WFSR&&WFSR.dict&&WFSR.dict[w];if(d&&d.fa)it.fa=d.fa}catch(e){}}
  addItem(it);try{LS.setItem('wfhub_lastw',JSON.stringify({w:w,t:Date.now(),app:'explore'}))}catch(e){}
