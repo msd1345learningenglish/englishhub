@@ -838,10 +838,10 @@ window.FCB={close(){ML.closeOverlay()},addWord(w,faTxt){
 },usageOf(){return {usage:3,z:4}},seed(){return []}};
 window.SFLASH={jump(w){return ML.jumpWord(w)}};
 let PICK='';
-const getLastW=()=>{try{const a=lsGet('wfhub_lastw',null),t=+lsGet('pc_lastw_t',0)||0;if(a&&a.w&&a.t>t)return String(a.w);return String(lsGet('pc_lastw','')||'')}catch(e){return ''}};
+const getLastW=()=>{try{const a=lsGet('wfhub_lastw',null),t=+lsGet('pc_lastw_t',0)||0;if(a&&a.w&&a.t>=t)return String(a.w);return String(lsGet('pc_lastw','')||'')}catch(e){return ''}};
 const setLastW=w=>{w=String(w||'').toLowerCase().trim();if(w){PICK=w;try{window.WFSYNC&&WFSYNC.pick&&WFSYNC.pick(w)}catch(e){}try{lsSet('pc_lastw',w);lsSet('pc_lastw_t',Date.now());lsSet('wfhub_lastw',{w:w,t:Date.now(),app:'podcast'})}catch(e){}}};
 const lastWord=m=>{const x=wordsOf(m).find(v=>v&&v.w&&v.type!=='sent');return x?String(x.w).toLowerCase():''};
-const takePick=()=>{const w=PICK||getLastW()||(byId(cur)?lastWord(byId(cur)):'');PICK='';return w};
+const takePick=()=>{const w=getLastW()||PICK||(byId(cur)?lastWord(byId(cur)):'');PICK='';return w};/*LASTFIX2*/;(()=>{const rs=()=>{PICK='';try{if(!$('chs').hidden)chsRender()}catch(e){}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)rs()});window.addEventListener('focus',rs);window.addEventListener('storage',e=>{if(e.key==='wfhub_lastw')rs()})})();
 const ML=window.ML={
   onFilm(id,f){
     const m=byId(cur);if(!m||m.key===id)return;
@@ -984,7 +984,7 @@ $('fc1').onclick=openFC1;
 
 /* ---------- flash chooser: word title + search + last two words (same as Library stories) ---------- */
 let CREC=[];try{CREC=JSON.parse(localStorage.getItem('wf_recent')||'[]')}catch(e){}
-function chsWord(){return String(PICK||getLastW()||(byId(cur)?lastWord(byId(cur)):'')||'').toLowerCase()}
+function chsWord(){return String(getLastW()||PICK||(byId(cur)?lastWord(byId(cur)):'')||'').toLowerCase()}
 function chsRecDraw(){const w=chsWord();$('chsRec').innerHTML=(CREC.length?'<span class="hd">🕘 آخرین کلمه‌ها</span>':'')+CREC.map(x=>'<button type="button" data-w="'+x+'" class="'+(x===w?'cur':'')+'">'+x+'</button>').join('')}
 function chsSetW(w){w=String(w||'').toLowerCase().trim();if(!w)return;PICK=w;setLastW(w);CREC=[w].concat(CREC.filter(x=>x!==w)).slice(0,2);try{localStorage.setItem('wf_recent',JSON.stringify(CREC))}catch(e){}$('chsTitle').textContent=w;$('chsSug').innerHTML='';$('chsQ').value='';chsRecDraw()}
 function chsExtra(){
@@ -1051,10 +1051,10 @@ function applySentEdit(old,nw,sfaT){
 ML.otherWords=function(){return otherWords()};
 ML.searchOpen=function(){try{if(view==='ov'){const w=$('ov').contentWindow;if(w.__srchOpen)w.__srchOpen()}else if(view==='player'){const w=$('pl').contentWindow;if(w.MLP&&w.MLP.searchOpen)w.MLP.searchOpen()}}catch(e){}};
 $('srchb').onclick=ML.searchOpen;
-$('prxb').onclick=()=>{const w=String(PICK||getLastW()||(byId(cur)?lastWord(byId(cur)):'')||'').toLowerCase();const a=(wfAll()[w]||[]);const x=a.find(v=>v.fa)||a[0]||{};const mm=x._m,tt=x.t!=null&&x.t!==''?Math.floor(+x.t/60)+':'+String(Math.floor(+x.t%60)).padStart(2,'0'):'';window.PRX.open({w:w,fa:x.fa||'',pos:x.pos||'',where:'Podcast Library'+(mm&&mm.name?' · '+mm.name:'')+(tt?' · '+tt:''),ctx:x.s||''})};
+$('prxb').onclick=()=>{const w=String(getLastW()||PICK||(byId(cur)?lastWord(byId(cur)):'')||'').toLowerCase();const a=(wfAll()[w]||[]);const x=a.find(v=>v.fa)||a[0]||{};const mm=x._m,tt=x.t!=null&&x.t!==''?Math.floor(+x.t/60)+':'+String(Math.floor(+x.t%60)).padStart(2,'0'):'';window.PRX.open({w:w,fa:x.fa||'',pos:x.pos||'',where:'Podcast Library'+(mm&&mm.name?' · '+mm.name:'')+(tt?' · '+tt:''),ctx:x.s||''})};
 if($('goPT'))$('goPT').onclick=()=>$('prxb').onclick();
 /* ---------- unified dock: flashcards / practice / back to the word's place ---------- */
-function mvWord(){return String(PICK||getLastW()||(byId(cur)?lastWord(byId(cur)):'')||'').toLowerCase()}
+function mvWord(){return String(getLastW()||PICK||(byId(cur)?lastWord(byId(cur)):'')||'').toLowerCase()}
 function mvJump(w){w=typeof w==='string'&&w?w.toLowerCase():mvWord();if(!w){toast('اول یک کلمه انتخاب کن');return}
   if($('chs'))$('chs').hidden=true;
   if(view==='ov'){try{ML.closeOverlay()}catch(e){}setTimeout(()=>ML.jumpWord(w),450)}else ML.jumpWord(w)}
@@ -1714,7 +1714,7 @@ function addItem(it){var c=clean(it);if(!c.w)return false;var pool=g(IN,{}),k=ke
 /* ---- pick: any word the user explicitly chooses (Explore / Family / search / flash) becomes a shared word everywhere ---- */
 function lc(x){return String(x||'').toLowerCase().trim()}
 function known(w){try{if(own().some(function(x){return lc(x.w)===w}))return true}catch(e){}try{return foreign().some(function(x){return lc(x.w)===w})}catch(e){return false}}
-function pick(w,fa,s,sfa){w=lc(w).replace(/[^a-z'’\- ]/g,'').replace(/\s+/g,' ').trim();if(!w||w.length<2||w.length>40)return false;if(known(w))return false;
+function pick(w,fa,s,sfa){w=lc(w).replace(/[^a-z'’\- ]/g,'').replace(/\s+/g,' ').trim();if(!w||w.length<2||w.length>40)return false;if(known(w)){try{LS.setItem('wfhub_lastw',JSON.stringify({w:w,t:Date.now(),app:'explore'}))}catch(e){}return false}
  var it={w:w,fa:fa||'',s:s||'',sfa:sfa||'',src:'Explore',app:'explore'};
  if(!it.fa){try{var d=window.WFSR&&WFSR.dict&&WFSR.dict[w];if(d&&d.fa)it.fa=d.fa}catch(e){}}
  addItem(it);try{LS.setItem('wfhub_lastw',JSON.stringify({w:w,t:Date.now(),app:'explore'}))}catch(e){}
