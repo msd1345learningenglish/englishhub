@@ -1,36 +1,75 @@
 /* HUBCORE v1 — shared by all five apps (same origin). Voice layer, dictionary audio cache, backup/restore, self-test. */
 (function(){
 if(window.__HUBCORE)return;
-var VER='1.0',LS=null;try{LS=window.localStorage}catch(e){}
+var VER='1.1',LS=null;try{LS=window.localStorage}catch(e){}
 function lg(k){try{return LS.getItem(k)}catch(e){return null}}
 function ls(k,v){try{LS.setItem(k,v);return true}catch(e){return false}}
 
 /* ============ 1) VOICE: best en-US voice, applied to every English utterance (also inside iframes) ============ */
-var VK='wfhub_voice_v1';
+var VK='wfhub_voice_v1',BK='wfhub_voice_bad_v1',WD_MS=3000;
 function isUS(v){return /^en[-_]US$/i.test(v.lang||'')}
 function isEN(v){return /^en/i.test(v.lang||'')}
-function rank(v){var n=(v.name||'')+' '+(v.voiceURI||''),r=0;
+function badList(){try{return JSON.parse(lg(BK)||'[]')}catch(e){return []}}
+function markBad(v){try{if(!v)return;var id=v.voiceURI||v.name;if(!id)return;var a=badList();if(a.indexOf(id)<0){a.push(id);ls(BK,JSON.stringify(a.slice(-12)))}}catch(e){}}
+function isBad(v){var a=badList();return !!v&&(a.indexOf(v.voiceURI)>=0||a.indexOf(v.name)>=0)}
+function rank(v){var n=(v.name||'')+' '+(v.voiceURI||''),r=0,local=v.localService!==false;
  if(isUS(v))r+=100;else if(isEN(v))r+=30;
- if(/natural|neural|online|studio|wavenet|premium|enhanced/i.test(n))r+=40;
- if(/google/i.test(n))r+=25;
- if(/network/i.test(n)||v.localService===false)r+=20;
+ if(local)r+=35;else r-=25;            /* online voices fail silently when the network/Google is unreachable */
+ if(/enhanced|premium|natural|neural|studio|wavenet/i.test(n))r+=10;
+ if(/google/i.test(n))r+=5;
  if(/samantha|aria|jenny|guy|ava\b|allison|nicky|evan|zoe|joanna|matthew/i.test(n))r+=15;
  if(/compact|espeak|robot/i.test(n))r-=30;
+ if(isBad(v))r-=500;
  return r}
 function listVoices(win){win=win||window;var vs=[];try{vs=win.speechSynthesis.getVoices()||[]}catch(e){}return vs}
 function ranked(win){return listVoices(win).filter(isEN).sort(function(a,b){return rank(b)-rank(a)})}
 function chosenName(){return lg(VK)}
 function bestFor(win){var vs=listVoices(win),w=chosenName();
- if(w){for(var i=0;i<vs.length;i++)if(vs[i].voiceURI===w||vs[i].name===w)return {v:vs[i],explicit:true}}
+ if(w){for(var i=0;i<vs.length;i++)if((vs[i].voiceURI===w||vs[i].name===w)&&!isBad(vs[i]))return {v:vs[i],explicit:true}}
  var r=ranked(win);return r.length?{v:r[0],explicit:false}:null}
+/* watchdog: if an utterance never starts within WD_MS, mark its voice as bad and retry (tier 0: device default voice, tier 1: another local English voice) */
+function copyHandlers(from,to){['onstart','onend','onerror','onboundary','onpause','onresume','onmark'].forEach(function(k){try{if(from[k])to[k]=from[k]}catch(e){}})}
+function watch(win,ss,u,orig,tier,onFail){
+ try{
+  if(!u||u.__hubRaw&&!onFail)return;
+  if(!onFail){var busy=false;try{busy=ss.speaking||ss.pending||ss.paused}catch(e){}if(busy)return}
+  var started=false,tm=null;
+  function ok(){started=true;clearTimeout(tm);if(onFail)onFail(true)}
+  u.addEventListener('start',ok);u.addEventListener('boundary',ok);u.addEventListener('end',ok);
+  tm=setTimeout(function(){
+   if(started)return;
+   try{markBad(u.voice)}catch(e){}
+   if(onFail){onFail(false);return}
+   if(tier>=2)return;
+   try{
+    var n=new win.SpeechSynthesisUtterance(u.text);n.lang='en-US';n.rate=u.rate;n.pitch=u.pitch;n.volume=u.volume;
+    var vs=ranked(win).filter(function(v){return !isBad(v)});
+    if(tier===1&&vs.length)n.voice=vs[0];
+    copyHandlers(u,n);
+    u.onend=u.onerror=u.onstart=u.onboundary=null;
+    n.__hubTier=tier+1;
+    try{ss.cancel()}catch(e){}
+    orig.call(ss,n);watch(win,ss,n,orig,tier+1)
+   }catch(e){}
+  },WD_MS)
+ }catch(e){}}
 function patchWin(win){try{
  if(!win||!win.SpeechSynthesis||!win.SpeechSynthesis.prototype||win.SpeechSynthesis.prototype.__hub)return false;
  var P=win.SpeechSynthesis.prototype,o=P.speak;
- P.speak=function(u){try{
-   if(u&&(!u.lang||/^en/i.test(u.lang))){var b=bestFor(win);
-     if(b&&(b.explicit||!u.voice||!isUS(u.voice))){u.voice=b.v;u.lang=b.v.lang||'en-US'}}
-  }catch(e){}return o.call(this,u)};
+ P.speak=function(u){var self=this;try{
+   if(u&&!u.__hubRaw&&!u.__hubTier&&(!u.lang||/^en/i.test(u.lang))){var b=bestFor(win);
+     if(b&&(b.explicit||!u.voice||!isUS(u.voice)||isBad(u.voice))){u.voice=b.v;u.lang=b.v.lang||'en-US'}}
+  }catch(e){}
+  try{if(u&&!u.__hubTier)watch(win,self,u,o,0)}catch(e){}
+  return o.call(self,u)};
  P.__hub=1;try{win.speechSynthesis.getVoices()}catch(e){}return true}catch(e){return false}}
+/* raw preview / self-test speech: never altered by the voice layer; cb(true|false) says whether sound really started */
+function preview(v,text,cb){try{
+ var u=new SpeechSynthesisUtterance(text||'The quick brown fox. One, two, three.');u.__hubRaw=1;if(v){u.voice=v;u.lang=v.lang||'en-US'}else u.lang='en-US';u.rate=.9;
+ var o=window.SpeechSynthesis.prototype.speak;
+ speechSynthesis.cancel();
+ var fired=false;watch(window,speechSynthesis,u,o,0,function(ok){if(fired)return;fired=true;if(!ok&&v)markBad(v);if(cb)cb(ok)});
+ speechSynthesis.speak(u)}catch(e){if(cb)cb(false)}}
 patchWin(window);
 try{window.speechSynthesis.addEventListener('voiceschanged',function(){})}catch(e){}
 
@@ -112,6 +151,7 @@ function selfTest(){var R=[];function add(ok,name,detail){R.push({ok:ok,name:nam
  add(lsOk,'حافظهٔ localStorage','');
  var vs=ranked(),b=bestFor(window);
  add(vs.length>0,'صدای انگلیسی روی دستگاه',vs.length?(vs.length+' صدا؛ انتخاب فعلی: '+(b?b.v.name+' ('+b.v.lang+')':'—')):'هیچ صدایی پیدا نشد');
+ var PV=new Promise(function(res){preview(b&&b.v,'Test. One, two.',function(ok){add(ok,'پخش واقعی صدا (باید صدا بشنوی)',ok?'صدا شروع شد':'صدا شروع نشد؛ این صدا بی‌صدا علامت خورد و از این به بعد کنار گذاشته می‌شود؛ تست را دوباره بزن');res()})});
  add(!!(window.SpeechRecognition||window.webkitSpeechRecognition),'تشخیص گفتار (SpeechRecognition)','');
  add(!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia),'دسترسی به میکروفون (API)','');
  add(!!(navigator.clipboard&&navigator.clipboard.writeText),'کلیپ‌بورد','');
@@ -121,10 +161,10 @@ function selfTest(){var R=[];function add(ok,name,detail){R.push({ok:ok,name:nam
  P.push(dbNames().then(function(n){add(n.length>0,'پایگاه‌داده‌های IndexedDB',n.join(', ')||'هنوز ساخته نشده (هر پنج برنامه را یک بار باز کن)')}));
  var t0=Date.now();
  P.push(withTimeout(_f.call(window,'https://api.dictionaryapi.dev/api/v2/entries/en/hello',{cache:'no-store'}),7000).then(function(r){add(r.ok,'دسترسی به منبع ضبط‌های انسانی (dictionaryapi.dev)',(r.ok?'پاسخ در '+(Date.now()-t0)+' میلی‌ثانیه':'HTTP '+r.status))}).catch(function(e){add(false,'دسترسی به منبع ضبط‌های انسانی (dictionaryapi.dev)','بدون پاسخ؛ برنامه‌ها خودکار به صدای دستگاه برمی‌گردند')}));
- return Promise.all(P).then(function(){return R})}
+ P.push(PV);return Promise.all(P).then(function(){return R})}
 function persist(){return (navigator.storage&&navigator.storage.persist)?navigator.storage.persist():Promise.resolve(false)}
 
-window.HUBCORE={ver:VER,voices:function(){return ranked()},best:function(){var b=bestFor(window);return b&&b.v},choose:function(v){if(v)ls(VK,v);else try{LS.removeItem(VK)}catch(e){}},chosen:chosenName,
+window.HUBCORE={ver:VER,preview:preview,isBad:isBad,resetBad:function(){try{LS.removeItem(BK)}catch(e){}},voices:function(){return ranked()},best:function(){var b=bestFor(window);return b&&b.v},choose:function(v){if(v)ls(VK,v);else try{LS.removeItem(VK)}catch(e){}},chosen:chosenName,
  say:function(text,rate){try{var u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=rate||.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}},
  backup:backup,restore:restore,saveFile:saveFile,lastBackupDays:lastBackupDays,selfTest:selfTest,persist:persist,patchWin:patchWin,rank:rank};
 window.__HUBCORE=1;

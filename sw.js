@@ -1,6 +1,6 @@
-/* English Hub service worker v1 — (a) injects hub-core.js into the five app pages without editing them,
+/* English Hub service worker v2 — (a) injects hub-core.js into the five app pages without editing them,
    (b) network-first with offline fallback. On any error it falls back to a plain network fetch. */
-var PAGES='hub-pages-v1',TAG='<script src="hub-core.js?v=1"></script>';
+var PAGES='hub-pages-v2',TAG='<script src="hub-core.js?v=2"></script>';
 self.addEventListener('install',function(e){self.skipWaiting()});
 self.addEventListener('activate',function(e){e.waitUntil((async function(){try{var ks=await caches.keys();for(var i=0;i<ks.length;i++)if(/^hub-pages-/.test(ks[i])&&ks[i]!==PAGES)await caches.delete(ks[i])}catch(x){}await self.clients.claim()})())});
 function cat(a,b){var c=new Uint8Array(a.length+b.length);c.set(a,0);c.set(b,a.length);return c}

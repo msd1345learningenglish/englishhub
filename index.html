@@ -8,11 +8,13 @@ button{font:600 13.5px system-ui,Tahoma;border:1px solid #3d4d82;background:#1a2
 .v{display:flex;gap:6px;align-items:center;margin-top:6px;direction:ltr;font-size:12.5px;border-bottom:1px solid #1f2d52;padding-bottom:4px}.v span{flex:1}
 details summary{cursor:pointer;color:#f0d7ac;font-weight:700}</style></head><body>
 <h1>Learning English<small>HUB</small></h1><div class="rule"></div>
+<a class="c" href="classroom.html" style="border-color:#d7b46a;background:linear-gradient(120deg,#1b2a52,#141d44);box-shadow:0 0 16px #d7b46a44">🎓 English Learning Academy<small>کلاس مرکزی با خانم اِما · برنامهٔ روزانهٔ ۶۰ دقیقه‌ای</small></a>
 <a class="c" href="Story1.html">📖 Story 1<small>لایبرری استوری ۱</small></a>
 <a class="c" href="Story2.html">📖 Story 2<small>لایبرری استوری ۲</small></a>
 <a class="c" href="Movie.html">🎬 Movie<small>لایبرری مووی</small></a>
 <a class="c" href="Podcast.html">🎧 Podcast<small>لایبرری پادکست</small></a>
 <a class="c" href="TV_Radio.html">📺 TV &amp; Radio<small>لایبرری تیوی و رادیو</small></a>
+<a class="c" href="Speaking.html">🎙 Speaking<small>تمرین گفتار با اِما · تست میکروفون</small></a>
 <div class="box" id="st">…</div>
 
 <div class="box"><b>💾 پشتیبان‌گیری و بازیابی</b>
@@ -33,7 +35,7 @@ details summary{cursor:pointer;color:#f0d7ac;font-weight:700}</style></head><bod
 <div class="mut">اگر هستهٔ مشترک مشکلی ایجاد کرد، می‌توانی آن را خاموش کنی؛ برنامه‌ها مثل قبل کار می‌کنند.</div>
 <button class="r" id="swOff">🧹 غیرفعال‌سازی سرویس‌ورکر</button><button id="swOn">✅ فعال‌سازی دوباره</button><div id="swMsg" class="mut"></div></details>
 
-<script src="hub-core.js?v=1"></script>
+<script src="hub-core.js?v=2"></script>
 <script>(function(){
 var $=function(i){return document.getElementById(i)};
 /* shared-memory status (unchanged logic) */
@@ -55,8 +57,8 @@ $('bkFile').onchange=function(){var f=this.files&&this.files[0],m=$('bkMsg');if(
 function vlist(){var vs=HUBCORE.voices(),box=$('vl'),cur=HUBCORE.chosen(),b=HUBCORE.best();box.innerHTML='';
  if(!vs.length){box.innerHTML='<div class="mut">هنوز صدایی بارگذاری نشده. «تازه‌سازی فهرست» را بزن یا چند ثانیه بعد دوباره امتحان کن.</div>';return}
  vs.slice(0,14).forEach(function(v){var r=document.createElement('div');r.className='v';var on=(cur&&(cur===v.voiceURI||cur===v.name))||(!cur&&b&&b.voiceURI===v.voiceURI);
-  r.innerHTML='<span>'+(on?'✅ ':'')+v.name+' · '+v.lang+(v.localService===false?' · آنلاین':'')+'</span>';
-  var p=document.createElement('button');p.textContent='▶';p.onclick=function(){try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance('The quick brown fox. One, two, three.');u.voice=v;u.lang=v.lang;u.rate=.9;speechSynthesis.speak(u)}catch(e){}};
+  r.innerHTML='<span>'+(on?'✅ ':'')+v.name+' · '+v.lang+(v.localService===false?' · آنلاین':'')+(HUBCORE.isBad(v)?' · ⚠️ بی‌صدا':'')+'</span>';
+  var p=document.createElement('button');p.textContent='▶';p.onclick=function(){var bt=this;bt.textContent='…';HUBCORE.preview(v,null,function(ok){bt.textContent=ok?'▶ ✔':'✘ بی‌صدا';if(!ok)setTimeout(vlist,300)})};
   var s=document.createElement('button');s.textContent='انتخاب';s.onclick=function(){HUBCORE.choose(v.voiceURI||v.name);vlist()};r.appendChild(p);r.appendChild(s);box.appendChild(r)})}
 $('vrf').onclick=vlist;$('vauto').onclick=function(){HUBCORE.choose(null);vlist()};
 try{speechSynthesis.addEventListener('voiceschanged',vlist)}catch(e){}setTimeout(vlist,400);
