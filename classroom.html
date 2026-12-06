@@ -1165,7 +1165,9 @@ function ensureSent(it,cb){var w=String(it.w||'').toLowerCase();if(!w)return;
 window.ACSENT=ensureSent;
 /* ---------- go to the exact place of the word in its source ---------- */
 function wins(){var r=[];(function walk(w,d){if(d>6)return;try{void w.document.body;r.push(w);for(var i=0;i<w.frames.length;i++)walk(w.frames[i],d+1)}catch(e){}})($('mf').contentWindow,0);return r}
-function words5(s){return String(s||'').replace(/[“”"‘’]/g,"'").replace(/[^A-Za-z0-9' ]+/g,' ').trim().split(/\s+/).slice(0,6).join(' ')}
+function snips(s,w){var segs=String(s||'').split(/[,;:.!?“”"()—–\-…]+/).map(function(x){return x.replace(/[‘’]/g,"'").trim()}).filter(function(x){return x.split(/\s+/).length>=2}),lw=String(w||'').toLowerCase();
+ segs.sort(function(a,b){var ha=a.toLowerCase().indexOf(lw)>=0?1:0,hb=b.toLowerCase().indexOf(lw)>=0?1:0;return hb-ha||b.length-a.length});
+ var out=[];segs.slice(0,3).forEach(function(x){var ws=x.split(/\s+/),i=ws.map(function(y){return y.toLowerCase()}).indexOf(lw),a=0;if(ws.length>7){a=i>3?i-3:0}out.push(ws.slice(a,a+7).join(' '));if(ws.length>3)out.push(ws.slice(a,a+3).join(' '))});return out}
 function wrapRange(d,r){var root=r.commonAncestorContainer.nodeType===3?r.commonAncestorContainer.parentNode:r.commonAncestorContainer,tw=d.createTreeWalker(root,4),nodes=[],n,first=null;
  while(n=tw.nextNode()){if(r.intersectsNode(n))nodes.push(n)}
  nodes.forEach(function(t){var st=t===r.startContainer?r.startOffset:0,en=t===r.endContainer?r.endOffset:t.length;if(en<=st||!t.parentNode)return;var mid=t;if(st>0)mid=t.splitText(st);if(en-st<mid.length)mid.splitText(en-st);
@@ -1178,9 +1180,9 @@ function paint(win,w,sentence){try{var sel=win.getSelection();if(!sel.rangeCount
  var m=null;try{m=wrapRange(d,r)}catch(e){}
  var el=m||(r.startContainer.nodeType===1?r.startContainer:r.startContainer.parentElement);var blk=el&&el.closest&&el.closest('p,li,div,td');var k=null;try{k=markWord(d,blk,w)}catch(e){}
  (k||el)&&(k||el).scrollIntoView({block:'center',behavior:'auto'});sel.removeAllRanges();return !!(k||m)}catch(e){return false}}
-function tryFind(it){var ws=wins(),sn=words5(it.s);
+function tryFind(it){var ws=wins(),sn=snips(it.s,it.w);
  for(var i=0;i<ws.length;i++){var w=ws[i];try{if(!w.find)continue;
-  if(sn&&sn.split(' ').length>=3){w.getSelection().removeAllRanges();if(w.find(sn,false,false,false)){if(paint(w,it.w,it.s))return true}}
+  for(var q=0;q<sn.length;q++){w.getSelection().removeAllRanges();if(w.find(sn[q],false,false,false)){var sl=w.getSelection(),pe=sl.anchorNode&&(sl.anchorNode.nodeType===1?sl.anchorNode:sl.anchorNode.parentElement);if(pe&&pe.closest&&pe.closest('button,nav,header,#practiceModal'))continue;if(paint(w,it.w,it.s))return true}}
   var n=0;w.getSelection().removeAllRanges();while(n++<8&&w.find(it.w,false,false,false)){var s=w.getSelection(),el=s.anchorNode&&(s.anchorNode.nodeType===1?s.anchorNode:s.anchorNode.parentElement),blk=el&&el.closest&&el.closest('p,li,div,td,span');
    if(blk&&(blk.textContent||'').length>70&&!el.closest('button,nav,header,#practiceModal')){if(paint(w,it.w))return true}}}catch(e){}}
  return false}
@@ -1192,8 +1194,9 @@ function startFocus(it){var n=0,clicked=0,tok={};M.fo=tok;toastMsg('📍 در ح
  (function go(){if(M.fo!==tok||!M.on||n++>200)return;
   if(tryFind(it)){toastMsg('📍 کلمه در جملهٔ اصلی نشان داده شد',2200);return}
   if(n>3&&clicked<3&&n%6===0){var ti=String(it.src||'').split('·').pop().trim();if(clickTitle(ti))clicked++}
+  if(n===60&&it.st==='book'&&!tok.sw){tok.sw=1;var other=srcApp(it)==='story2'?'story1':'story2';toastMsg('📍 این جمله در استوری '+(other==='story2'?'۲':'۱')+' جست‌وجو می‌شود…',2200);clicked=0;n=4;gotoSourceRaw('book',other);}
   setTimeout(go,n<40?120:300)})()}
-var _gs=gotoSource;
+var _gs=gotoSource;var gotoSourceRaw=function(a,b){var keep=M.fo;_gs(a,b);M.fo=keep};
 gotoSource=function(step,app,w){var it=w&&BOX.items[w];_gs(step,app);if(it)setTimeout(function(){startFocus(it)},150)};
 })();</script>
 </body>
