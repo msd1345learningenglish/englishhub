@@ -1177,7 +1177,7 @@ function paint(win,w,sentence){try{var sel=win.getSelection();if(!sel.rangeCount
  if(!d.getElementById('acHitCss')){var st=d.createElement('style');st.id='acHitCss';st.textContent='mark.acHit{background:#ffd54a55!important;color:inherit!important;border-radius:5px;padding:1px 0;box-shadow:0 0 0 3px #ffd54a55}mark.acHit.acW{background:#ffd54a!important;color:#111!important;padding:1px 4px;box-shadow:0 0 0 4px #ffd54a99;animation:acHp 1.2s ease-in-out 5}@keyframes acHp{50%{box-shadow:0 0 0 10px #ffd54a22}}';d.head.appendChild(st)}
  var m=null;try{m=wrapRange(d,r)}catch(e){}
  var el=m||(r.startContainer.nodeType===1?r.startContainer:r.startContainer.parentElement);var blk=el&&el.closest&&el.closest('p,li,div,td');var k=null;try{k=markWord(d,blk,w)}catch(e){}
- (k||el)&&(k||el).scrollIntoView({block:'center',behavior:'smooth'});sel.removeAllRanges();return !!(k||m)}catch(e){return false}}
+ (k||el)&&(k||el).scrollIntoView({block:'center',behavior:'auto'});sel.removeAllRanges();return !!(k||m)}catch(e){return false}}
 function tryFind(it){var ws=wins(),sn=words5(it.s);
  for(var i=0;i<ws.length;i++){var w=ws[i];try{if(!w.find)continue;
   if(sn&&sn.split(' ').length>=3){w.getSelection().removeAllRanges();if(w.find(sn,false,false,false)){if(paint(w,it.w,it.s))return true}}
@@ -1188,13 +1188,13 @@ function clickTitle(title){if(!title)return false;var t=title.toLowerCase(),ws=w
  for(var i=0;i<ws.length;i++){try{var d=ws[i].document,c=[].slice.call(d.querySelectorAll('button,a,li,[onclick],.card,.item,div,span'));
   for(var k=0;k<c.length;k++){var e=c[k],tx=(e.textContent||'').trim().toLowerCase();if(tx.length<4||tx.length>90||tx.indexOf(t)<0||e.offsetParent===null||e.children.length>6)continue;
    var cs=ws[i].getComputedStyle(e);if(e.tagName==='BUTTON'||e.tagName==='A'||cs.cursor==='pointer'||e.onclick){e.click();return true}}}catch(e){}}return false}
-function startFocus(it){var n=0,clicked=0,tok={};M.fo=tok;toastMsg('📍 در حال پیدا کردن جمله در منبع…',2200);
- (function go(){if(M.fo!==tok||!M.on||n++>45)return;
-  if(tryFind(it)){toastMsg('📍 کلمه در جملهٔ اصلی نشان داده شد',2600);return}
-  if(n>6&&clicked<2&&n%5===0){var ti=String(it.src||'').split('·').pop().trim();if(clickTitle(ti))clicked++}
-  setTimeout(go,700)})()}
+function startFocus(it){var n=0,clicked=0,tok={};M.fo=tok;toastMsg('📍 در حال پیدا کردن جمله در منبع…',1800);
+ (function go(){if(M.fo!==tok||!M.on||n++>200)return;
+  if(tryFind(it)){toastMsg('📍 کلمه در جملهٔ اصلی نشان داده شد',2200);return}
+  if(n>3&&clicked<3&&n%6===0){var ti=String(it.src||'').split('·').pop().trim();if(clickTitle(ti))clicked++}
+  setTimeout(go,n<40?120:300)})()}
 var _gs=gotoSource;
-gotoSource=function(step,app,w){var it=w&&BOX.items[w];_gs(step,app);if(it)setTimeout(function(){startFocus(it)},900)};
+gotoSource=function(step,app,w){var it=w&&BOX.items[w];_gs(step,app);if(it)setTimeout(function(){startFocus(it)},150)};
 })();</script>
 </body>
 </html>
