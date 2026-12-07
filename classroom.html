@@ -1221,13 +1221,13 @@ inviteStart=function(i){var k=ST[i]&&ST[i].k;
 /* --- story: open the right story directly, find the paragraph, centre the word, open its meaning box --- */
 function walkText(p){var out='',tw=p.ownerDocument.createTreeWalker(p,4,null),n;while(n=tw.nextNode()){var e=n.parentNode;if(e&&e.closest&&e.closest('.tip,script,style'))continue;out+=n.nodeValue}return out}
 function locate(d,it){var sn=ns(it.s),w=String(it.w||'').toLowerCase().replace(/[^a-z'\-]/g,''),ps=[].slice.call(d.querySelectorAll('[id]')).filter(function(e){return /^(c\d|p\d)/i.test(e.id)&&e.querySelector&&!e.querySelector('[id^="p"]')});
- var rw=new RegExp("(^| )("+esc(w)+")( |$)"),rw2=new RegExp("(^| )("+esc(w)+"[a-z]{1,3})( |$)"),best=null,bs=0,toks=sn.split(' ').filter(function(x){return x.length>3});
+ var wq=w.replace(/-/g,' ').trim(),rw=new RegExp("(^| )("+esc(wq)+")( |$)"),rw2=new RegExp("(^| )("+esc(wq)+"[a-z]{1,3})( |$)"),best=null,bs=0,toks=sn.split(' ').filter(function(x){return x.length>3});
  ps.forEach(function(p){var t=ns(walkText(p));if(!t)return;var hasW=rw.test(t),hasW2=!hasW&&rw2.test(t);if(!hasW&&!hasW2)return;var sc=1;
   if(sn&&t.indexOf(sn)>=0)sc=100;else if(sn){var a=sn.split(' ');var h=a.slice(0,5).join(' '),q=a.slice(-5).join(' ');if(a.length>=4&&t.indexOf(h)>=0)sc+=40;if(a.length>=4&&t.indexOf(q)>=0)sc+=40;toks.forEach(function(x){if(t.indexOf(x)>=0)sc+=2})}
-  if(sc>bs){bs=sc;var m=(hasW?rw:rw2).exec(t);best={pid:p.id,el:p,f:m[2],sc:sc}}});
+  if(sc>bs){bs=sc;var m=(hasW?rw:rw2).exec(t);best={pid:p.id,el:p,f:m[2],sc:sc,len:t.length}}});
  return best}
-function glossOf(p,f){var gs=p.querySelectorAll('.gloss');for(var i=0;i<gs.length;i++){var t='';for(var c=gs[i].firstChild;c;c=c.nextSibling)if(c.nodeType===3)t+=c.nodeValue;t=t.trim().toLowerCase().replace(/[^a-z'’\-]/g,'').replace(/’/g,"'");if(t===f)return gs[i]}return null}
-function wrapWord(p,f){var d=p.ownerDocument,tw=d.createTreeWalker(p,4,null),n,re=new RegExp("(^|[^A-Za-z'’])("+esc(f)+")(?![A-Za-z'’])",'i');
+function glossOf(p,f){var gs=p.querySelectorAll('.gloss');for(var i=0;i<gs.length;i++){var t='';for(var c=gs[i].firstChild;c;c=c.nextSibling)if(c.nodeType===3)t+=c.nodeValue;t=t.trim().toLowerCase().replace(/[^a-z'’\-]/g,'').replace(/’/g,"'");if(t===f.replace(/ /g,'-'))return gs[i]}return null}
+function wrapWord(p,f){var d=p.ownerDocument,tw=d.createTreeWalker(p,4,null),n,re=new RegExp("(^|[^A-Za-z'’])("+esc(f).replace(/ /g,'[- ]')+")(?![A-Za-z'’])",'i');
  while(n=tw.nextNode()){if(n.parentNode.closest&&n.parentNode.closest('.tip'))continue;var m=re.exec(n.nodeValue);if(m){var s=m.index+m[1].length,r=d.createRange();r.setStart(n,s);r.setEnd(n,s+m[2].length);var sp=d.createElement('span');sp.className='wf-w';r.surroundContents(sp);return sp}}return null}
 function centre(sd,el){try{el.scrollIntoView({block:'center',inline:'nearest',behavior:'auto'})}catch(e){}}
 function showWord(w,d,hit,it){var win=d.defaultView;
@@ -1237,21 +1237,26 @@ function showWord(w,d,hit,it){var win=d.defaultView;
  centre(d,g);setTimeout(function(){centre(d,g)},180);
  setTimeout(function(){try{g.dispatchEvent(new win.MouseEvent('click',{bubbles:true,cancelable:true}))}catch(e){}setTimeout(function(){centre(d,g)},350)},420);
  return true}
-function focusStory(it,tried){var tok={};M.fo=tok;var t0=Date.now(),opened=0,sid=null,swapped=!!tried;
+function dbg(m){try{console.log('ACDBG '+m);var a=JSON.parse(localStorage.getItem('acad_dbg')||'[]');a.push(new Date().toTimeString().slice(0,8)+' '+m);localStorage.setItem('acad_dbg',JSON.stringify(a.slice(-40)))}catch(e){}}
+function focusStory(it,tried){var tok={},sh=null;M.fo=tok;dbg('focus '+it.w+' | s='+String(it.s||'').slice(0,40)+' | src='+it.src+' swi='+M.swi+(tried?' (retry)':''));var t0=Date.now(),opened=0,sid=null,swapped=!!tried;
  (function go(){if(M.fo!==tok||!M.on)return;if(Date.now()-t0>30000){toastMsg('📍 جای کلمه در متن پیدا نشد',2600);return}
   var f=$('mf'),w=null;try{w=f&&f.contentWindow}catch(e){}
   if(!w||!w.__wfOpenStory||!w.__wfStories||typeof w.__sdec!=='function'||w.document.readyState!=='complete'||!w.document.getElementById('storyFrame')){setTimeout(go,100);return}
   if(!opened){var r=resolve(it),order=[].slice.call(w.__wfStories);if(r)order.sort(function(x,y){return (y.id===r.id)-(x.id===r.id)});
-   var bst=null,bsc=0,DP=w.DOMParser;
-   for(var qi=0;qi<order.length;qi++){try{var dd=new DP().parseFromString(w.__sdec(order[qi].b64),'text/html'),hh=locate(dd,it);if(hh&&hh.sc>bsc){bsc=hh.sc;bst=order[qi]}if(bsc>=100)break}catch(e){}}
-   var st=bst;
+   var bst=null,bsc=0,DP=w.DOMParser;sh=null;
+   for(var qi=0;qi<order.length;qi++){try{var dd=new DP().parseFromString(w.__sdec(order[qi].b64),'text/html'),hh=locate(dd,it);if(hh&&hh.sc>bsc){bsc=hh.sc;bst=order[qi];sh={pid:hh.pid,f:hh.f,len:hh.len}}if(bsc>=100)break}catch(e){}}
+   var st=bst;dbg('scan: best='+(st&&st.id)+' sc='+bsc);
    if(!st){/* not in this app's stories: try the other app once, else app-wide word search */
     if(!swapped){swapped=true;var oth=(M.swi===0?'story2':'story1');gotoSourceFast(oth,it);return}
     try{w.__jumpToWord(it.w)}catch(e){}toastMsg('📍 جمله در داستان‌ها پیدا نشد؛ کلمه جست‌وجو شد',2600);return}
    sid=st.id;opened=Date.now();try{w.__wfOpenStory(sid,null)}catch(e){opened=0}setTimeout(go,80);return}
   var sf=w.document.getElementById('storyFrame'),d=null;try{d=sf.contentDocument}catch(e){}
   if(!d||!d.body||!d.querySelector('section.chapter')||d.querySelectorAll('.gloss').length<3){if(Date.now()-opened>15000){toastMsg('📍 متن داستان باز نشد',2400);return}setTimeout(go,80);return}
-  var hit=locate(d,it);
+  var hit=null,pe=sh&&d.getElementById(sh.pid);
+  if(pe&&ns(walkText(pe)).length>=sh.len)hit={pid:sh.pid,el:pe,f:sh.f,sc:999};
+  else if(d.readyState!=='complete'&&Date.now()-opened<20000){setTimeout(go,100);return}
+  else hit=locate(d,it);
+  dbg('locate in opened '+sid+': '+(hit?hit.pid+' sc='+hit.sc:'none')+' gl='+d.querySelectorAll('.gloss').length);
   if(!hit){if(!swapped){swapped=true;var o2=(M.swi===0?'story2':'story1');gotoSourceFast(o2,it);return}try{w.__jumpToWord(it.w)}catch(e){}toastMsg('📍 جمله دقیقاً پیدا نشد؛ کلمه در متن جست‌وجو شد',2600);return}
   showWord(w,d,hit,it)})()}
 function gotoSourceFast(app,it){M.noInvT=Date.now()+2500;var i=-1;ST.forEach(function(x,j){if(x.k==='book')i=j});S.pref.sw_book=app==='story2'?1:0;save();if(M.on)leaveModule(true);openModule(i);setTimeout(function(){focusStory(it,true)},150)}
