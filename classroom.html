@@ -371,7 +371,7 @@ body[data-s="2"] .float{inset-inline-start:max(10px,env(safe-area-inset-left));b
 .mbar{flex-wrap:wrap;row-gap:6px}.mtitle{flex:1 1 80px;min-width:80px}.mtitle b{white-space:nowrap}.mtitle small{display:none}
 .mbar .segs{order:5}.tmw{margin-inline-start:auto}
 </style>
-<script src="hub-core.js?v=2" onerror="void 0"></script><style id="vsCss">
+<script>window.__PDFNOFAB=1</script><script src="hub-core.js?v=2" onerror="void 0"></script><style id="vsCss">
 #vsP{position:fixed;inset:0;z-index:99990;background:rgba(5,9,20,.72);display:none;align-items:center;justify-content:center;padding:14px}
 #vsP.on{display:flex}
 #vsP .box{width:100%;max-width:520px;max-height:92vh;overflow:auto;background:#141f38;color:#e9eefc;border:1px solid #2b3b66;border-radius:18px;padding:16px 16px 14px;direction:rtl;font-family:inherit}
@@ -464,7 +464,7 @@ body[data-s="2"] .float{inset-inline-start:max(10px,env(safe-area-inset-left));b
 
  <!-- ===== 2) inside a module ===== -->
  <section class="screen" id="s2">
-  <div class="mbar"><button class="back" id="back">‹ کلاس</button><div class="mtitle"><b id="mT"></b><small id="mS"></small></div><div class="segs" id="mSegs" style="display:none"><button id="mS0">استوری ۱</button><button id="mS1">استوری ۲</button></div><button class="boxchip sm" id="homeBtn2" type="button" title="صفحهٔ اصلی">🏠</button><button class="boxchip sm" id="sndBtn2" type="button" title="صدا">🔊</button><button class="boxchip sm" id="vsBtn2" type="button" title="صدای انگلیسی">🎙</button><button class="boxchip sm" id="boxChip2" type="button" title="جعبهٔ کلاس">📦<em id="boxN2">۰</em></button><div class="tmw" id="tmw"><button class="ib" id="tmP" type="button"></button><div class="timer" id="mTm">00:00</div><button class="ib" id="tmR" type="button" title="صفر کردن ساعت"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button></div></div>
+  <div class="mbar"><button class="back" id="back">‹ کلاس</button><div class="mtitle"><b id="mT"></b><small id="mS"></small></div><div class="segs" id="mSegs" style="display:none"><button id="mS0">استوری ۱</button><button id="mS1">استوری ۲</button></div><button class="boxchip sm" id="homeBtn2" type="button" title="صفحهٔ اصلی">🏠</button><button class="boxchip sm" id="sndBtn2" type="button" title="صدا">🔊</button><button class="boxchip sm" id="vsBtn2" type="button" title="صدای انگلیسی">🎙</button><button class="boxchip sm" id="pdfBtn2" type="button" title="ساخت PDF درس">📄</button><button class="boxchip sm" id="boxChip2" type="button" title="جعبهٔ کلاس">📦<em id="boxN2">۰</em></button><div class="tmw" id="tmw"><button class="ib" id="tmP" type="button"></button><div class="timer" id="mTm">00:00</div><button class="ib" id="tmR" type="button" title="صفر کردن ساعت"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button></div></div>
   <div class="frame live"><iframe id="mf" title="برنامه"></iframe><div class="cbp" id="cbp"></div><div class="nofr" id="nofr"></div></div>
  </section>
 
@@ -499,7 +499,7 @@ body[data-s="2"] .float{inset-inline-start:max(10px,env(safe-area-inset-left));b
  <div class="e" id="shE"></div><div class="f" id="shF"></div>
  <div class="btns"><button class="go2" id="shGo">شروع مرحله</button><div class="pick" id="shPick"><button class="go2" id="shP0">لایبرری استوری ۱</button><button class="go2" id="shP1">لایبرری استوری ۲</button></div><button class="later" id="shLater">بعداً</button></div>
 </div>
-<nav class="switch"><button data-s="1" class="on">کلاس مرکزی</button><button data-s="3">گزارش ماه</button><button class="th" id="homeBtn" title="صفحهٔ اصلی">🏠</button><button class="th" id="sndBtn" title="صدا">🔊</button><button class="th" id="vsBtn" title="صدای انگلیسی (آمریکایی/بریتانیایی)">🎙</button><button class="th" id="themeBtn" title="تغییر پوسته">☼</button></nav>
+<nav class="switch"><button data-s="1" class="on">کلاس مرکزی</button><button data-s="3">گزارش ماه</button><button class="th" id="homeBtn" title="صفحهٔ اصلی">🏠</button><button class="th" id="sndBtn" title="صدا">🔊</button><button class="th" id="vsBtn" title="صدای انگلیسی (آمریکایی/بریتانیایی)">🎙</button><button class="th" id="pdfBtn" title="ساخت PDF درس">📄</button><button class="th" id="themeBtn" title="تغییر پوسته">☼</button></nav>
 
 <script>
 var fa=function(n){return String(n).replace(/\d/g,function(d){return '۰۱۲۳۴۵۶۷۸۹'[d]})};
@@ -1261,18 +1261,26 @@ function focusStory(it,tried){var tok={},sh=null;M.fo=tok;dbg('focus '+it.w+' | 
   showWord(w,d,hit,it)})()}
 function gotoSourceFast(app,it){M.noInvT=Date.now()+2500;var i=-1;ST.forEach(function(x,j){if(x.k==='book')i=j});S.pref.sw_book=app==='story2'?1:0;save();if(M.on)leaveModule(true);openModule(i);setTimeout(function(){focusStory(it,true)},150)}
 /* --- podcast / movie / tv: the app's own word-jump (needs the media file to be loaded on the device) --- */
-function focusFilm(it,legacy){var tok={};M.fo=tok;var t0=Date.now(),done=false;
- (function go(){if(M.fo!==tok||!M.on||done)return;
+function focusFilm(it,legacy){var tok={};M.fo=tok;var t0=Date.now(),stage=0,fid=null;dbg('film focus '+it.w+' | ttl='+it.ttl+' | src='+it.src);
+ (function go(){if(M.fo!==tok||!M.on)return;
   var f=$('mf'),w=null;try{w=f&&f.contentWindow}catch(e){}
-  if(!w||!w.ML||!w.ML.jumpWord){if(Date.now()-t0>9000){legacy&&legacy(it);return}setTimeout(go,150);return}
-  if(Date.now()-t0<1400){setTimeout(go,150);return}
-  done=true;var ok=false;try{ok=w.ML.jumpWord(it.w)}catch(e){}
-  if(!ok&&legacy)legacy(it)})()}
+  if(!w||!w.ML||!w.ML.jumpWord||w.document.readyState!=='complete'){if(Date.now()-t0>12000){dbg('film: app not ready');legacy&&legacy(it);return}setTimeout(go,150);return}
+  var info=null;try{info=w.eval("(function(){return {M:M.map(function(m){return {id:m.id,en:m.en||'',fa:m.fa||'',name:m.name||''}}),F:Object.keys(FILES)}})()")}catch(e){}
+  if(!stage){stage=1;var tt=nz(titleOf(it));if(info&&tt.length>2)info.M.forEach(function(m){if(fid)return;var n=nz(m.en),q=nz(m.fa),r=nz(m.name);if((n&&(n.indexOf(tt)>=0||tt.indexOf(n)>=0))||(q&&(q.indexOf(tt)>=0||tt.indexOf(q)>=0))||(r&&r.indexOf(tt)>=0))fid=m.id});dbg('film match='+fid+' films='+(info?info.M.length:'?')+' files='+(info?info.F.length:'?'))}
+  /* files are restored from IndexedDB a moment after the app starts: wait for the matching one */
+  var have=info&&(fid?info.F.indexOf(fid)>=0:info.F.length>0);
+  if(!have&&Date.now()-t0<4500){setTimeout(go,200);return}
+  if(fid){try{w.eval("cur="+JSON.stringify(fid))}catch(e){}}
+  var ok=false;try{ok=w.ML.jumpWord(it.w)}catch(e){dbg('film jump err '+e)}
+  dbg('film jumpWord='+ok+' haveFile='+have);
+  if(!ok){if(fid&&!have){toastMsg('📂 فایل این پادکست/فیلم روی این دستگاه باز نشده؛ یک‌بار آن را در همین بخش باز کن، بعد پرش به کلمه کار می‌کند',5200);return}if(legacy)legacy(it)}})()}
 window.ACFOCUS=function(it,step){M.noInvT=Date.now()+1800;
  if(step==='book'){focusStory(it);return true}
  if(step==='head'||step==='film'||step==='news'){focusFilm(it,window.ACSF);return true}
  return false};
 })();
 </script>
+<script id="pdfJs">(function(){function go(ev){try{ev&&ev.stopPropagation()}catch(e){}try{if(window.HUBCORE&&HUBCORE.openPdf){HUBCORE.openPdf()}else{location.href='pdf-studio.html'}}catch(e){location.href='pdf-studio.html'}}
+['pdfBtn','pdfBtn2'].forEach(function(i){var e=document.getElementById(i);if(e)e.onclick=go})})();</script>
 </body>
 </html>

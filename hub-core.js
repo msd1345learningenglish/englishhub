@@ -1,4 +1,4 @@
-/* HUBCORE v1 — shared by all five apps (same origin). Voice layer, dictionary audio cache, backup/restore, self-test. */
+/* HUBCORE v1 — shared by all five apps (same origin). Voice layer, dictionary audio cache, backup/restore, self-test, PDF studio launcher. */
 (function(){
 if(window.__HUBCORE)return;
 var VER='1.1',LS=null;try{LS=window.localStorage}catch(e){}
@@ -164,8 +164,49 @@ function selfTest(){var R=[];function add(ok,name,detail){R.push({ok:ok,name:nam
  P.push(PV);return Promise.all(P).then(function(){return R})}
 function persist(){return (navigator.storage&&navigator.storage.persist)?navigator.storage.persist():Promise.resolve(false)}
 
+/* ============ 6) PDF STUDIO launcher (floating 📄 in every app + HUBCORE.openPdf for buttons) ============ */
+var PDF_URL='pdf-studio.html?embed=1',pdfOv=null;
+function selIn(w,d){try{var s=w.getSelection?String(w.getSelection()):'';if(s&&s.trim())return s.trim();if(d>3)return '';var fr=w.document.querySelectorAll('iframe');for(var i=0;i<fr.length;i++){try{var r=selIn(fr[i].contentWindow,d+1);if(r)return r}catch(e){}}}catch(e){}return ''}
+function getSelText(){return selIn(window,0)}
+function closePdf(){if(!pdfOv)return;try{pdfOv.remove()}catch(e){}pdfOv=null}
+function openPdf(text){
+ if(pdfOv)return;
+ var t=(typeof text==='string'&&text)||getSelText();
+ if(t&&t.length>=15)ls('psDraft',t);
+ var ov=document.createElement('div');ov.id='hubPdfOv';
+ ov.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483600;background:#0d1730;display:flex;flex-direction:column';
+ var fr=document.createElement('iframe');fr.src=PDF_URL;fr.setAttribute('allow','clipboard-read; clipboard-write; web-share; fullscreen');
+ fr.style.cssText='flex:1;border:0;width:100%;height:100%;background:#0d1730';
+ ov.appendChild(fr);(document.body||document.documentElement).appendChild(ov);pdfOv=ov;
+}
+window.addEventListener('message',function(e){var d=e.data;if(d&&d.hubPdf==='close')closePdf()});
+window.addEventListener('keydown',function(e){if(e.key==='Escape')closePdf()});
+function pdfFab(){
+ try{
+  if(window.top!==window||window.__PDFNOFAB)return;
+  var path=location.pathname;if(/pdf-studio|index\.html$/i.test(path)||/\/$/.test(path))return;
+  if(lg('hub_pdf_fab_hidden')==='1')return;
+  var b=document.createElement('button');b.id='hubPdfFab';b.type='button';b.textContent='📄';b.title='ساخت PDF درس';b.setAttribute('aria-label','ساخت PDF درس');
+  var pos={x:null,y:null};try{pos=JSON.parse(lg('hub_pdf_fab_v1')||'{}')}catch(e){}
+  b.style.cssText='position:fixed;z-index:2147483000;width:42px;height:42px;border-radius:50%;border:1.5px solid #d9a93f;background:rgba(19,32,63,.88);color:#f3d98f;font-size:20px;line-height:1;padding:0;box-shadow:0 3px 14px rgba(0,0,0,.45);touch-action:none;opacity:.82;cursor:pointer;display:grid;place-items:center;-webkit-tap-highlight-color:transparent';
+  function place(x,y){var W=innerWidth,H=innerHeight;x=Math.max(4,Math.min(W-46,x));y=Math.max(4,Math.min(H-46,y));b.style.left=x+'px';b.style.top=y+'px';b.style.right='auto';b.style.bottom='auto';return {x:x,y:y}}
+  place(pos&&pos.x!=null?pos.x:innerWidth-50,pos&&pos.y!=null?pos.y:Math.round(innerHeight*0.62));
+  var sx=0,sy=0,ox=0,oy=0,moved=false,down=false,sel='',lp=null;
+  b.addEventListener('pointerdown',function(e){down=true;moved=false;sx=e.clientX;sy=e.clientY;var r=b.getBoundingClientRect();ox=r.left;oy=r.top;sel=getSelText();try{b.setPointerCapture(e.pointerId)}catch(x){}
+   lp=setTimeout(function(){if(!moved&&down){down=false;if(confirm('دکمهٔ شناور 📄 مخفی شود؟ (از صفحهٔ «استودیوی PDF» دوباره روشن می‌شود)')){ls('hub_pdf_fab_hidden','1');b.remove()}}},900)});
+  b.addEventListener('pointermove',function(e){if(!down)return;var dx=e.clientX-sx,dy=e.clientY-sy;if(!moved&&Math.abs(dx)+Math.abs(dy)<8)return;moved=true;clearTimeout(lp);place(ox+dx,oy+dy)});
+  b.addEventListener('pointerup',function(e){clearTimeout(lp);if(!down)return;down=false;
+   if(moved){var r=b.getBoundingClientRect(),W=innerWidth;var p=place(r.left+21<W/2?6:W-48,r.top);ls('hub_pdf_fab_v1',JSON.stringify(p));return}
+   openPdf(sel)});
+  b.addEventListener('pointercancel',function(){down=false;clearTimeout(lp)});
+  b.addEventListener('contextmenu',function(e){e.preventDefault()});
+  (document.body||document.documentElement).appendChild(b);
+  window.addEventListener('resize',function(){var r=b.getBoundingClientRect();place(r.left,r.top)});
+ }catch(e){}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pdfFab);else pdfFab();
+
 window.HUBCORE={ver:VER,preview:preview,isBad:isBad,resetBad:function(){try{LS.removeItem(BK)}catch(e){}},voices:function(){return ranked()},best:function(){var b=bestFor(window);return b&&b.v},choose:function(v){if(v)ls(VK,v);else try{LS.removeItem(VK)}catch(e){}},chosen:chosenName,
  say:function(text,rate){try{var u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=rate||.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}},
- backup:backup,restore:restore,saveFile:saveFile,lastBackupDays:lastBackupDays,selfTest:selfTest,persist:persist,patchWin:patchWin,rank:rank};
+ openPdf:openPdf,closePdf:closePdf,backup:backup,restore:restore,saveFile:saveFile,lastBackupDays:lastBackupDays,selfTest:selfTest,persist:persist,patchWin:patchWin,rank:rank};
 window.__HUBCORE=1;
 })();
