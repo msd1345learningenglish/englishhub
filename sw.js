@@ -1,5 +1,6 @@
-/* English Hub service worker v2 — (a) injects hub-core.js into the five app pages without editing them,
-   (b) network-first with offline fallback. On any error it falls back to a plain network fetch. */
+/* English Hub service worker v3 — (a) injects hub-core.js into the app pages without editing them,
+   (b) app pages: instant from cache, then a cheap conditional check in the background (304 = no download);
+   a new version is announced to the page; hub (index) and hub-core.js stay network-first; offline fallback kept. On any error it falls back to a plain network fetch. */
 var PAGES='hub-pages-v2',TAG='<script src="hub-core.js?v=2"></script>';
 self.addEventListener('install',function(e){self.skipWaiting()});
 self.addEventListener('activate',function(e){e.waitUntil((async function(){try{var ks=await caches.keys();for(var i=0;i<ks.length;i++)if(/^hub-pages-/.test(ks[i])&&ks[i]!==PAGES)await caches.delete(ks[i])}catch(x){}await self.clients.claim()})())});
@@ -18,18 +19,26 @@ function inject(resp){
  var h=new Headers(resp.headers);h.delete('content-length');h.delete('content-encoding');
  return new Response(stream,{status:resp.status,statusText:resp.statusText,headers:h})}
 async function net(req,ms){var c=new AbortController(),t=setTimeout(function(){c.abort()},ms);try{return await fetch(req,{signal:c.signal})}finally{clearTimeout(t)}}
-async function page(req,u){
- var cache=await caches.open(PAGES),skipInject=/(^|\/)index\.html$/.test(u.pathname)||/\/$/.test(u.pathname),r=null;
- try{r=await net(req,8000)}catch(e){r=null}
- if(r&&r.ok){try{cache.put(u.origin+u.pathname,r.clone())}catch(e){}
-  var ct=r.headers.get('content-type')||'';return(skipInject||!/html/i.test(ct)||!r.body)?r:inject(r)}
- var hit=await cache.match(u.origin+u.pathname);
- if(hit){var ct2=hit.headers.get('content-type')||'';return(skipInject||!/html/i.test(ct2)||!hit.body)?hit:inject(hit)}
+function out(r,skip){var ct=r.headers.get('content-type')||'';return(skip||!/html/i.test(ct)||!r.body)?r:inject(r)}
+async function tell(u){try{var cs=await self.clients.matchAll({type:'window'});cs.forEach(function(c){c.postMessage({hubUpdated:u.pathname})})}catch(e){}}
+async function refresh(cache,key,u,old){
+ try{var h={};var et=old&&old.headers.get('etag'),lm=old&&old.headers.get('last-modified');if(et)h['If-None-Match']=et;else if(lm)h['If-Modified-Since']=lm;
+  var r=await fetch(u.href,{headers:h,cache:'no-store'});
+  if(r.status===304||!r.ok)return;
+  await cache.put(key,r.clone());if(old){await new Promise(function(z){setTimeout(z,2500)});await tell(u)}}catch(e){}}
+async function page(e,req,u){
+ var cache=await caches.open(PAGES),key=u.origin+u.pathname,skipInject=/(^|\/)index\.html$/.test(u.pathname)||/\/$/.test(u.pathname),r=null;
+ if(!skipInject){var hit0=await cache.match(key);
+  if(hit0){e.waitUntil(refresh(cache,key,u,hit0));return out(hit0,false)}}
+ try{r=await net(req,8000)}catch(x){r=null}
+ if(r&&r.ok){try{cache.put(key,r.clone())}catch(x){}return out(r,skipInject)}
+ var hit=await cache.match(key);
+ if(hit)return out(hit,skipInject);
  return r||fetch(req)}
 async function core(req,u){var cache=await caches.open(PAGES);
  try{var r=await net(req,6000);if(r&&r.ok){cache.put(u.origin+u.pathname,r.clone());return r}}catch(e){}
  var hit=await cache.match(u.origin+u.pathname);return hit||fetch(req)}
 self.addEventListener('fetch',function(e){var r=e.request;if(r.method!=='GET')return;var u;try{u=new URL(r.url)}catch(x){return}
  if(u.origin!==self.location.origin||/[?&]nosw=1/.test(u.search))return;
- if(r.mode==='navigate'&&/\.html$|\/$/.test(u.pathname)){e.respondWith(page(r,u).catch(function(){return fetch(r)}));return}
+ if(r.mode==='navigate'&&/\.html$|\/$/.test(u.pathname)){e.respondWith(page(e,r,u).catch(function(){return fetch(r)}));return}
  if(/\/hub-core\.js$/.test(u.pathname)){e.respondWith(core(r,u).catch(function(){return fetch(r)}))}});

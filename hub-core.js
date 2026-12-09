@@ -155,6 +155,7 @@ function selfTest(){var R=[];function add(ok,name,detail){R.push({ok:ok,name:nam
  add(!!(window.SpeechRecognition||window.webkitSpeechRecognition),'تشخیص گفتار (SpeechRecognition)','');
  add(!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia),'دسترسی به میکروفون (API)','');
  add(!!(navigator.clipboard&&navigator.clipboard.writeText),'کلیپ‌بورد','');
+ add(true,'سرعت باز شدن صفحه‌ها (آخرین بار)',(function(){try{var o=JSON.parse(LS.getItem('hub_perf_v1')||'{}'),a=[];for(var k in o)a.push(k.replace('.html','')+': '+(o[k].ms/1000).toFixed(1)+'s'+(o[k].sw?' ⚡':'')+' · '+o[k].kb+'KB');return a.length?a.join(' | '):'هنوز ثبت نشده'}catch(e){return '—'}})());
  add('serviceWorker' in navigator&&!!navigator.serviceWorker.controller,'سرویس‌ورکر فعال (هستهٔ مشترک داخل برنامه‌ها)',('serviceWorker' in navigator)?(navigator.serviceWorker.controller?'فعال':'هنوز فعال نشده؛ یک بار صفحه را بازنشانی کن'):'پشتیبانی نمی‌شود');
  var P=[];
  P.push(((navigator.storage&&navigator.storage.persisted)?navigator.storage.persisted():Promise.resolve(false)).then(function(x){add(!!x,'حافظهٔ پایدار (جلوگیری از پاک‌شدن خودکار)',x?'بله':'نه (دکمهٔ «درخواست حافظهٔ پایدار» را بزن)')}).catch(function(){add(false,'حافظهٔ پایدار','نامشخص')}));
@@ -205,6 +206,24 @@ function pdfFab(){
  }catch(e){}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pdfFab);else pdfFab();
 
+/* 7. page-speed log + "new version ready" notice (top window only) */
+try{if(window.top===window){
+ var PK='hub_perf_v1';
+ window.addEventListener('load',function(){setTimeout(function(){try{
+  var n=performance.getEntriesByType('navigation')[0];if(!n)return;
+  var o={};try{o=JSON.parse(LS.getItem(PK)||'{}')||{}}catch(e){}
+  var p=(location.pathname.split('/').pop()||'index.html');
+  o[p]={ms:Math.round(n.domContentLoadedEventEnd),load:Math.round(n.loadEventEnd),kb:Math.round((n.transferSize||0)/1024),sw:!!(navigator.serviceWorker&&navigator.serviceWorker.controller),t:Date.now()};
+  LS.setItem(PK,JSON.stringify(o))}catch(e){}},50)});
+ if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',function(e){
+  var d=e.data;if(!d||!d.hubUpdated||document.getElementById('hubUpd'))return;
+  var b=document.createElement('div');b.id='hubUpd';
+  b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:2147483646;background:#162550;color:#f4e3b0;border:1px solid #d9a93f;border-radius:14px;padding:11px 14px;font:600 13px/1.6 system-ui,Tahoma,sans-serif;direction:rtl;display:flex;gap:10px;align-items:center;box-shadow:0 8px 28px rgba(0,0,0,.5)';
+  b.innerHTML='<span style="flex:1">نسخهٔ جدید این صفحه آماده شد.</span>';
+  var r=document.createElement('button');r.textContent='بارگذاری';r.style.cssText='background:#d9a93f;color:#0a1030;border:0;border-radius:9px;padding:7px 12px;font:700 13px system-ui';r.onclick=function(){location.reload()};
+  var x=document.createElement('button');x.textContent='✕';x.style.cssText='background:none;border:0;color:#f4e3b0;font-size:16px;padding:4px 8px';x.onclick=function(){b.remove()};
+  b.appendChild(r);b.appendChild(x);(document.body||document.documentElement).appendChild(b)})
+}}catch(e){}
 window.HUBCORE={ver:VER,preview:preview,isBad:isBad,resetBad:function(){try{LS.removeItem(BK)}catch(e){}},voices:function(){return ranked()},best:function(){var b=bestFor(window);return b&&b.v},choose:function(v){if(v)ls(VK,v);else try{LS.removeItem(VK)}catch(e){}},chosen:chosenName,
  say:function(text,rate){try{var u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=rate||.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}},
  openPdf:openPdf,closePdf:closePdf,backup:backup,restore:restore,saveFile:saveFile,lastBackupDays:lastBackupDays,selfTest:selfTest,persist:persist,patchWin:patchWin,rank:rank};
