@@ -1213,6 +1213,7 @@ mine||'[I will write my sentences in my next message — wait for them]',
 (function(){
   const sp=document.getElementById('splash');if(!sp)return;
   if(location.hash==='#nosplash'){sp.remove();return}
+  try{var __sk='wf_splash_seen_'+(location.pathname.split('/').pop()||'x');if(localStorage.getItem(__sk)){sp.remove();return}localStorage.setItem(__sk,'1')}catch(__e){}
   const v=document.getElementById('spV'),pl=document.getElementById('spPl');
   const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
   let done=false,asked=false,tapAt=0,url='';
@@ -1738,17 +1739,18 @@ function sv(k,v){try{LS.setItem(k,JSON.stringify(v));return true}catch(e){return
 function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function $(i){return document.getElementById(i)}
 var MODES=[
-['gen','عمومی','Translate naturally and accurately into fluent, standard Persian (Farsi).'],
-['lit','ادبی / داستان','This is literary prose. Keep the tone, rhythm and imagery; use a literary but readable Persian. Keep dialogue as dialogue. Explain archaic words briefly in Persian in parentheses.'],
-['news','خبر / مجله','This is a news or magazine article. Use a clear journalistic Persian. Keep names, numbers, dates and quotes exact.'],
+['gen','عمومی (محاوره‌ای روان)','Translate into friendly, flowing, everyday spoken Persian (محاوره‌ای), the way an educated Iranian would explain it to a friend. Accurate in meaning, never stiff.'],
+['lit','ادبی / داستان','This is literary prose. Keep the tone, rhythm and imagery; narration in smooth, readable, lightly literary Persian (not stiff), and all dialogue in natural spoken Persian (محاوره‌ای) as real people would say it. Keep dialogue as dialogue. Explain archaic words briefly in Persian in parentheses.'],
+['news','خبر / مجله','This is a news or magazine article. Use clear, fluent, semi-formal journalistic Persian that reads naturally (not word-for-word). Quotes from people may be in natural spoken Persian. Keep names, numbers, dates and quotes exact.'],
 ['med','پزشکی','This is medical text. Give each medical term its standard Persian equivalent and keep the English term in parentheses. Never simplify dosages, numbers or warnings.'],
 ['law','حقوقی','This is legal text. Use accurate Persian legal terminology, keep the English term in parentheses, and do not paraphrase obligations or conditions loosely.'],
 ['tech','فنی / علمی','This is technical or scientific text. Use the standard Persian technical terms, keep the English term in parentheses on first use, and keep formulas, units and code unchanged.'],
-['talk','محاوره / فیلم','This is spoken American English (movie, TV or chat). Translate into natural spoken Persian, not formal book Persian. Explain slang, idioms and profanity honestly and uncensored, with a short note.'],
+['talk','محاوره / فیلم','This is spoken American English (movie, TV or chat). Translate into the natural, colloquial spoken Persian (محاوره‌ای) that Iranians would really say in the same situation — with contractions like «می‌خوام، نمی‌دونم، بریم، اینجوری» — never formal book Persian. Explain slang, idioms and profanity honestly and uncensored, with a short note.'],
 ['ex','تمرین / آزمون','This is an exercise or test page. Translate everything (instructions, questions and options), keep numbering and layout. Do NOT solve it unless asked; after the translation, list in Persian what each instruction asks the student to do.']];
 function modeOf(id){for(var i=0;i<MODES.length;i++)if(MODES[i][0]===id)return MODES[i];return MODES[0]}
 function prompt(mode,hasImg,txt){var m=modeOf(mode);
-return 'You are an expert English-to-Persian translator who also teaches American English to a Persian-speaking learner.\n'
+return 'You are a professional English-to-Persian translator and an American-English teacher for a Persian-speaking learner. Your Persian must read as if an educated native Persian speaker had originally written it: fluent, natural and conversational — NOT a word-for-word, literal or machine translation.\n'
++'RULES FOR THE PERSIAN:\n1) Translate the meaning, tone and intention sentence by sentence, then rebuild each sentence in natural Persian word order. Never copy English word order or structure; avoid stiff, translated-sounding Persian.\n2) Use everyday spoken Persian (محاوره‌ای) with natural contractions (e.g. «می‌خوام»، «نمی‌دونم»، «بریم»، «اینجوری») unless the TEXT TYPE below asks for a more formal register. Keep it clean, respectful and easy to read aloud.\n3) Idioms, phrasal verbs and slang: give the expression a native Persian speaker would really say in that situation, not a literal rendering. If no equivalent exists, express the sense naturally. Put the literal English phrase and a short explanation in NOTES.\n4) Do not add, omit or soften information. Names, numbers, dates and quotations stay exact.\n5) Before answering, silently re-read your Persian and rewrite any sentence that still sounds translated.\n'
 +(hasImg?'The attached image contains English text. First read it exactly as written (OCR), keeping paragraph breaks. If part of the image is unreadable, say so instead of guessing.\n':'Translate the English text below.\n')
 +m[2]+'\n\nOUTPUT EXACTLY in this format, with no extra introduction:\nORIGINAL:\n(the English text, paragraph by paragraph)\nTRANSLATION:\n(the Persian translation, matching the paragraphs one by one)\nNOTES:\n(brief Persian notes only for slang, idioms, tricky grammar or culture; write - if none)\n'
 +(hasImg?'':'\nTEXT:\n'+txt+'\n')}

@@ -371,7 +371,7 @@ body[data-s="2"] .float{inset-inline-start:max(10px,env(safe-area-inset-left));b
 .mbar{flex-wrap:wrap;row-gap:6px}.mtitle{flex:1 1 80px;min-width:80px}.mtitle b{white-space:nowrap}.mtitle small{display:none}
 .mbar .segs{order:5}.tmw{margin-inline-start:auto}
 </style>
-<script>window.__PDFNOFAB=1</script><script src="hub-core.js?v=2" onerror="void 0"></script><style id="vsCss">
+<script>window.__PDFNOFAB=1</script><script src="hub-core.js?v=3" onerror="void 0"></script><style id="vsCss">
 #vsP{position:fixed;inset:0;z-index:99990;background:rgba(5,9,20,.72);display:none;align-items:center;justify-content:center;padding:14px}
 #vsP.on{display:flex}
 #vsP .box{width:100%;max-width:520px;max-height:92vh;overflow:auto;background:#141f38;color:#e9eefc;border:1px solid #2b3b66;border-radius:18px;padding:16px 16px 14px;direction:rtl;font-family:inherit}
@@ -519,6 +519,14 @@ var ST=[
  {k:'film',t:'مووی',m:10,e:"Great focus! Now enjoy a short movie scene.",f:'تمرکزت عالی بود! حالا از یک صحنهٔ کوتاه فیلم لذت ببر.'},
  {k:'news',t:'اخبار و رادیو',m:10,e:"Time to tune in! Let's listen to real news and radio.",f:'وقت گوش دادن به اخبار و رادیوی واقعی است.'},
  {k:'mic',t:'اسپیکینگ',m:8,e:"Now my favorite part. Let's speak together!",f:'حالا بخش مورد علاقهٔ من: با هم صحبت کنیم!'}];
+/* greeting by the real hour: morning / afternoon / evening / late night (never "Good morning" in the afternoon) */
+function timeGreet(){var h=new Date().getHours();
+ if(h>=5&&h<12)return['Good morning','صبح بخیر'];
+ if(h>=12&&h<17)return['Good afternoon','ظهر بخیر'];
+ if(h>=17&&h<21)return['Good evening','عصر بخیر'];
+ return['Good evening','شب بخیر']}
+(function(){var tt=ST[0];Object.defineProperty(tt,'e',{get:function(){var g=timeGreet();return g[0]+"! Let's warm up gently with your flashcards."},configurable:true});
+ Object.defineProperty(tt,'f',{get:function(){var g=timeGreet();return g[1]+'! بیا آرام با فلش‌کارت‌ها ذهنمان را گرم کنیم.'},configurable:true})})();
 var TOT=60,KEY='acad_v1',$=function(i){return document.getElementById(i)};
 function dkey(d){d=d||new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function dnum(k){var p=k.split('-');return Math.round(Date.UTC(+p[0],+p[1]-1,+p[2])/864e5)}
@@ -575,7 +583,7 @@ $('faBtn').onclick=function(ev){ev.stopPropagation();faOn=!faOn;S.pref.fa=faOn?1
 $('mute').classList.toggle('off',muted);$('faBtn').classList.toggle('off',!faOn);
 var gE,gF,soundFailed=false;
 var NAMES=['flashcards','the story','the podcast','the movie','news and radio','speaking'];
-function greetText(){var c=curStep(),h=new Date().getHours(),g=h<12?'Good morning':h<18?'Good afternoon':'Good evening',gf=h<12?'صبح بخیر':h<18?'عصر بخیر':'شب بخیر',any=0;
+function greetText(){var c=curStep(),tg=timeGreet(),g=tg[0],gf=tg[1],any=0;
  ST.forEach(function(x){any+=secOf(x.k)});
  if(c<0){gE=g+"! You finished today's whole plan. I'm so proud of you!";gF=gf+'! برنامهٔ امروزت کامل شد. به تو افتخار می‌کنم!'}
  else if(!any){gE=g+"! Let's start with your flashcards.";gF=gf+'! بیا با فلش‌کارت‌ها شروع کنیم.'}
@@ -634,8 +642,10 @@ function fmt(s){s=Math.max(0,Math.round(s));return ('0'+Math.floor(s/60)).slice(
 function updMeta(){var x=ST[M.i],s=secOf(x.k),left=x.m*60-s;
  $('mS').textContent='مرحلهٔ '+fa(M.i+1)+' از '+fa(6)+' · '+fa(x.m)+' دقیقه';
  $('mTm').textContent=left>0?fmt(left):'+'+fmt(-left);$('mTm').classList.toggle('over',left<=0)}
+function storyOpen(){try{var o=M.fr.contentDocument.getElementById('overlay');return !!(o&&o.classList.contains('open'))}catch(e){return true}}function inSection(){var k=ST[M.i].k;if(k==='book')return storyOpen();if(k==='head'||k==='film'||k==='news'){try{var d=M.fr.contentDocument,w=d.getElementById('plwrap');if(w&&!w.hidden)return true}catch(e){return true}return !!playing()}return true}
 function startTick(){clearInterval(M.tick);M.tick=setInterval(function(){
  if(!M.on||M.paused||document.visibilityState!=='visible')return;
+ if(!inSection())return;
  var act=M.always||Date.now()-M.lastAct<60000||playing();if(!act)return;
  var x=ST[M.i],d=day(),before=d[x.k]||0;d[x.k]=before+1;
  if(before<x.m*60&&before+1>=x.m*60)stepFinished();
@@ -988,7 +998,7 @@ function list(){var h=H(),box=$('vsL');if(!box)return;box.innerHTML='';
   var c=document.createElement('button');c.textContent='انتخاب';c.onclick=function(){h.choose(v.voiceURI||v.name);list()};
   r.appendChild(sp);r.appendChild(p);r.appendChild(c);box.appendChild(r)});
  var hint=$('vsH');hint.textContent='';
- if(vs.length&&(!usOk||anyBad)){hint.textContent='اگر en_US «بی‌صدا» است: تنظیمات گوشی ← Languages ← Text-to-speech ← موتور Google Speech Services ← چرخ‌دنده ← Install voice data ← English (United States) را دانلود کن؛ بعد «پاک‌کردن علامت بی‌صدا» و ▶ را بزن. تا آن موقع صدای en_GB را انتخاب کن.'}}
+ if(vs.length&&(!usOk||anyBad)){hint.textContent='اگر en_US «بی‌صدا» است: تنظیمات گوشی ← Languages ← Text-to-speech ← موتور Google Speech Services ← چرخ‌دنده ← Install voice data ← English (United States) را دانلود کن؛ بعد «پاک‌کردن علامت بی‌صدا» و ▶ را بزن. تا آن موقع صدای پیش‌فرض گوشی با لهجهٔ آمریکایی خوانده می‌شود.'}}
 function open(){$('vsP').classList.add('on');list()}
 function close(){$('vsP').classList.remove('on')}
 ['vsBtn','vsBtn2'].forEach(function(i){var e=$(i);if(e)e.onclick=function(ev){ev.stopPropagation();open()}});
@@ -1282,5 +1292,75 @@ window.ACFOCUS=function(it,step){M.noInvT=Date.now()+1800;
 </script>
 <script id="pdfJs">(function(){function go(ev){try{ev&&ev.stopPropagation()}catch(e){}try{if(window.HUBCORE&&HUBCORE.openPdf){HUBCORE.openPdf()}else{location.href='pdf-studio.html'}}catch(e){location.href='pdf-studio.html'}}
 ['pdfBtn','pdfBtn2'].forEach(function(i){var e=document.getElementById(i);if(e)e.onclick=go})})();</script>
+<script id="retJs">/*RET1*/(function(){
+/* Return-to-source: when a word was studied in story/podcast/movie/tv and the class went on to the flashes, a gold button brings the learner back to exactly that sentence */
+var RET=null,lastW=null,btn=document.createElement('button');
+btn.id='retSrc';btn.type='button';btn.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:2147483000;display:none;align-items:center;gap:8px;padding:10px 18px;border-radius:26px;border:1px solid rgba(255,226,150,.8);background:linear-gradient(180deg,#f1d489,#c79a3b);color:#2a1a02;font:800 13px Vazirmatn,Tahoma,sans-serif;box-shadow:0 8px 22px rgba(0,0,0,.5),0 0 16px rgba(230,190,103,.55);cursor:pointer;direction:rtl;max-width:92vw';
+document.body.appendChild(btn);
+function srcStep(){return M.on&&M.i>=0&&['book','head','film','news'].indexOf(ST[M.i].k)>=0}
+window.addEventListener('storage',function(e){try{if(e.key!=='wfhub_lastw'||!e.newValue||!srcStep())return;var o=JSON.parse(e.newValue),w=cleanW(o.w);if(w)lastW={k:ST[M.i].k,w:w}}catch(x){}});
+function lastKey(k){var b=null,bk=null;bkeys().forEach(function(w){var it=BOX.items[w];if(it.st===k&&(!b||(it.t||0)>(b.t||0))){b=it;bk=w}});return bk}
+var _lm=leaveModule;
+leaveModule=function(s){try{if(srcStep()){var k=ST[M.i].k,w=(lastW&&lastW.k===k&&BOX.items[lastW.w])?lastW.w:lastKey(k);if(w)RET={k:k,w:w,i:M.i,swi:M.swi}}}catch(e){}return _lm.apply(this,arguments)};
+function tick(){var show=!!(RET&&M.on&&M.i>=0&&ST[M.i].k==='card');
+ if(show){var nm={book:'استوری',head:'پادکست',film:'مووی',news:'تی‌وی و رادیو'}[RET.k]||'';var tx='↩ برگشت به «'+nm+'» · '+RET.w;if(btn.textContent!==tx)btn.textContent=tx}
+ btn.style.display=show?'flex':'none'}
+setInterval(tick,500);
+btn.onclick=function(){var r=RET;if(!r)return;RET=null;btn.style.display='none';
+ var app=r.k==='book'?(r.swi===1?'story2':'story1'):'';
+ try{gotoSource(r.k,app,r.w)}catch(e){try{if(M.on)leaveModule(true);openModule(r.i)}catch(x){}}};
+})();</script>
+<style id="shellCss">
+/* ===== پوستهٔ نهایی (هماهنگ با هاب) روی صفحهٔ «کلاس مرکزی» ===== */
+:root{--gold:#e6be67;--gold2:#fff1c0;--panel:#101a3a;--panel2:#0c1430;--line:rgba(230,190,103,.16);--muted:#9aa9cf;--text:#f5ebd6;--bg:#070c1f}
+body{background:radial-gradient(120% 45% at 50% 0%,#17265a 0%,#0a1230 45%,#050a1c 100%) fixed!important}
+.hd,.plan,.teacher.t2{position:relative;border:1px solid rgba(230,190,103,.08)!important;background:linear-gradient(180deg,rgba(24,38,84,.88),rgba(11,19,46,.97))!important;box-shadow:0 10px 24px rgba(0,0,0,.5)!important;border-radius:24px!important}
+.hd::before,.plan::before,.teacher.t2::before,.tile::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:.6px;pointer-events:none;z-index:2;background:linear-gradient(180deg,rgba(255,236,170,.55),rgba(230,190,103,.09) 30%,rgba(230,190,103,.07) 70%,rgba(255,236,170,.55));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.hd::after,.plan::after,.teacher.t2::after,.tile::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;background:linear-gradient(90deg,transparent,#fff4c8 50%,transparent) top center/54% 1.4px no-repeat,linear-gradient(90deg,transparent,#fff4c8 50%,transparent) bottom center/54% 1.4px no-repeat;filter:drop-shadow(0 0 4px rgba(255,216,120,.9))}
+.hd:before{background:none}
+/* معلم: اِما در دایره با دو حلقه */
+.teacher.t2{overflow:visible!important;margin-top:24px!important;padding:46px 14px 16px;text-align:center}
+.t2 .pill-top{position:absolute;top:-17px;left:50%;transform:translateX(-50%);z-index:5;white-space:nowrap;display:flex;align-items:center;gap:10px;font:700 12.5px Georgia,serif;letter-spacing:3px;color:#ffe9a8;padding:7px 20px;border-radius:30px;background:linear-gradient(180deg,#101a3f,#0a1129);border:1px solid rgba(230,190,103,.16);text-shadow:0 0 10px rgba(255,216,120,.45);box-shadow:0 6px 16px rgba(0,0,0,.55),0 0 16px rgba(230,190,103,.2)}
+.t2 .pill-top i{font-style:normal;font-size:10px;letter-spacing:0;color:#fff4c8}
+.t2 .pill-top::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:.6px;pointer-events:none;background:linear-gradient(180deg,rgba(255,236,170,.55),rgba(230,190,103,.08) 35%,rgba(230,190,103,.08) 65%,rgba(255,236,170,.55));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.avwrap{position:relative;width:168px;height:168px;margin:0 auto 20px}
+.avwrap::before{content:"";position:absolute;inset:-13px;border-radius:50%;border:1px solid rgba(230,190,103,.34);box-shadow:0 0 14px rgba(230,190,103,.28),inset 0 0 12px rgba(230,190,103,.12);pointer-events:none}
+.avwrap::after{content:"";position:absolute;inset:-5px;border-radius:50%;padding:1.2px;pointer-events:none;background:conic-gradient(from 210deg,#fff8dc,#e6be67 18%,#8a6420 34%,#fff1b8 52%,#e6be67 70%,#8a6420 86%,#fff8dc);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:avspin 14s linear infinite}
+@keyframes avspin{to{transform:rotate(360deg)}}
+.t2 .photo{width:168px!important;height:168px;aspect-ratio:1/1!important;border-radius:50%;overflow:hidden!important;margin:0;box-shadow:0 0 0 4px #0c1430,0 0 30px rgba(230,190,103,.38)}
+.t2 .photo:after{display:none!important}
+.t2 .photo img{object-position:46% 24%!important}
+.t2 .photo video.emv{object-position:46% 24%!important}
+.emplay span{width:52px;height:52px;font-size:20px}
+.t2 .tcap{display:flex!important;position:static!important;opacity:1!important;transform:none!important;pointer-events:auto!important;margin:0;padding:10px 12px!important;border-radius:16px;background:rgba(7,12,30,.55)!important;border:1px solid rgba(230,190,103,.18)}
+.tcap .say .e{color:#fff1c0;font-family:Georgia,serif}.tcap .say .f{color:var(--muted)}
+/* برنامهٔ امروز و کاشی‌ها */
+.plan{padding:16px 12px 12px!important;margin-top:14px!important}
+.plan-h b{color:#fff1c0}
+.boxchip{border:1px solid rgba(230,190,103,.4)!important;background:rgba(230,190,103,.08)!important;color:#fff1c0!important}
+.tile{background:linear-gradient(180deg,rgba(24,38,84,.9),rgba(11,19,46,.98))!important;border:1px solid rgba(230,190,103,.08)!important;border-radius:17px!important;overflow:hidden;box-shadow:0 8px 18px rgba(0,0,0,.45)!important;color:#f5ebd6!important}
+.tile svg{stroke:#e6be67!important}.tile small{color:#9aa9cf!important}
+.tile .no{border-color:rgba(230,190,103,.45)!important;color:#fff1c0!important}
+.tile.st-c{background:radial-gradient(ellipse at 50% 45%,rgba(230,190,103,.42) 0%,rgba(230,190,103,.15) 75%),#0d1633!important;border:1px solid rgba(255,245,204,.78)!important;box-shadow:0 0 20px rgba(230,190,103,.32),inset 0 0 12px rgba(255,245,204,.15)!important}
+.tile.st-c::before,.tile.st-c::after{display:none}
+.tile.st-c small,.tile.st-c{color:#fff1c0!important}
+.tile.st-d{background:linear-gradient(180deg,rgba(24,60,58,.75),rgba(11,30,36,.97))!important;border-color:rgba(124,232,150,.25)!important}
+.tile.st-d svg{stroke:#7ce896!important}
+.neon{border-top:1px solid rgba(230,190,103,.14)!important}
+.cont{background:linear-gradient(180deg,#fdeeb4 0%,#ebc468 38%,#d3a443 72%,#b8872c 100%)!important;color:#2a1a04!important;border-radius:14px!important;box-shadow:0 8px 18px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.7)!important}
+/* نوار پایین مثل هاب */
+.switch{background:linear-gradient(180deg,rgba(16,26,58,.96),rgba(9,15,36,.99))!important;border:1px solid rgba(230,190,103,.38)!important;border-radius:28px!important}
+.switch button{border-radius:22px!important}
+.switch button.on{background:radial-gradient(ellipse at 50% 45%,rgba(230,190,103,.42),rgba(230,190,103,.15) 75%)!important;border:1px solid rgba(255,245,204,.78)!important;color:#fff1c0!important;box-shadow:0 0 20px rgba(230,190,103,.32),inset 0 0 12px rgba(255,245,204,.15)}
+
+/* tile lit on tap */
+.tile.lit{background:radial-gradient(ellipse at 50% 45%,rgba(230,190,103,.42) 0%,rgba(230,190,103,.15) 75%),#0d1633!important;border:1px solid rgba(255,245,204,.78)!important;box-shadow:0 0 20px rgba(230,190,103,.32),inset 0 0 12px rgba(255,245,204,.15)!important;color:#fff1c0!important}
+.tile.lit::before,.tile.lit::after{display:none}
+</style>
+<script id="shellJs">(function(){try{var T=document.querySelector('.teacher.t2'),P=T&&T.querySelector('.photo'),C=T&&T.querySelector('.tcap');
+if(!T||!P)return;var pill=document.createElement('div');pill.className='pill-top';pill.innerHTML='<i>\u2726</i>MISS EMMA<i>\u2726</i>';T.insertBefore(pill,T.firstChild);
+var w=document.createElement('div');w.className='avwrap';P.parentNode.insertBefore(w,P);w.appendChild(P);
+if(C)T.appendChild(C);}catch(e){}
+document.addEventListener('pointerdown',function(e){var t=e.target.closest&&e.target.closest('.tile');if(!t)return;document.querySelectorAll('.tile.lit').forEach(function(x){x.classList.remove('lit')});t.classList.add('lit')},true);})();</script>
 </body>
 </html>

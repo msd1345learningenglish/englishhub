@@ -1,7 +1,7 @@
 /* HUBCORE v1 — shared by all five apps (same origin). Voice layer, dictionary audio cache, backup/restore, self-test, PDF studio launcher. */
 (function(){
 if(window.__HUBCORE)return;
-var VER='1.1',LS=null;try{LS=window.localStorage}catch(e){}
+var VER='1.4',LS=null;try{LS=window.localStorage}catch(e){}
 function lg(k){try{return LS.getItem(k)}catch(e){return null}}
 function ls(k,v){try{LS.setItem(k,v);return true}catch(e){return false}}
 
@@ -22,10 +22,10 @@ function rank(v){var n=(v.name||'')+' '+(v.voiceURI||''),r=0,local=v.localServic
  if(isBad(v))r-=500;
  return r}
 function listVoices(win){win=win||window;var vs=[];try{vs=win.speechSynthesis.getVoices()||[]}catch(e){}return vs}
-function ranked(win){return listVoices(win).filter(isEN).sort(function(a,b){return rank(b)-rank(a)})}
+function ranked(win){var u=listVoices(win).filter(isEN).filter(isUS);return u.sort(function(a,b){return rank(b)-rank(a)})} /* American only: other English accents are hidden whenever any en-US voice exists */
 function chosenName(){return lg(VK)}
-function bestFor(win){var vs=listVoices(win),w=chosenName();
- if(w){for(var i=0;i<vs.length;i++)if((vs[i].voiceURI===w||vs[i].name===w)&&!isBad(vs[i]))return {v:vs[i],explicit:true}}
+function bestFor(win){var vs=listVoices(win),w=chosenName(),hasUS=vs.some(isUS);
+ if(w){for(var i=0;i<vs.length;i++)if((vs[i].voiceURI===w||vs[i].name===w)&&!isBad(vs[i])&&isUS(vs[i]))return {v:vs[i],explicit:true}}
  var r=ranked(win);return r.length?{v:r[0],explicit:false}:null}
 /* watchdog: if an utterance never starts within WD_MS, mark its voice as bad and retry (tier 0: device default voice, tier 1: another local English voice) */
 function copyHandlers(from,to){['onstart','onend','onerror','onboundary','onpause','onresume','onmark'].forEach(function(k){try{if(from[k])to[k]=from[k]}catch(e){}})}
@@ -58,7 +58,7 @@ function patchWin(win){try{
  var P=win.SpeechSynthesis.prototype,o=P.speak;
  P.speak=function(u){var self=this;try{
    if(u&&!u.__hubRaw&&!u.__hubTier&&(!u.lang||/^en/i.test(u.lang))){var b=bestFor(win);
-     if(b&&(b.explicit||!u.voice||!isUS(u.voice)||isBad(u.voice))){u.voice=b.v;u.lang=b.v.lang||'en-US'}}
+     if(b&&(b.explicit||!u.voice||!isUS(u.voice)||isBad(u.voice))){u.voice=b.v;u.lang=b.v.lang||'en-US'}else if(!b){u.lang='en-US';if(u.voice&&!isUS(u.voice))u.voice=null}}
   }catch(e){}
   try{if(u&&!u.__hubTier)watch(win,self,u,o,0)}catch(e){}
   return o.call(self,u)};
@@ -224,7 +224,46 @@ try{if(window.top===window){
   var x=document.createElement('button');x.textContent='✕';x.style.cssText='background:none;border:0;color:#f4e3b0;font-size:16px;padding:4px 8px';x.onclick=function(){b.remove()};
   b.appendChild(r);b.appendChild(x);(document.body||document.documentElement).appendChild(b)})
 }}catch(e){}
-window.HUBCORE={ver:VER,preview:preview,isBad:isBad,resetBad:function(){try{LS.removeItem(BK)}catch(e){}},voices:function(){return ranked()},best:function(){var b=bestFor(window);return b&&b.v},choose:function(v){if(v)ls(VK,v);else try{LS.removeItem(VK)}catch(e){}},chosen:chosenName,
+/* ============ 7) HUB-GO: the hub (index.html) asks Story2 to open one flash/practice tool ============ */
+(function(){try{
+ var raw=lg('wfhub_go_v1');if(!raw)return;
+ if(window.top!==window||!/Story2\.html$/i.test(location.pathname))return;
+ var o=JSON.parse(raw);try{LS.removeItem('wfhub_go_v1')}catch(e){}
+ if(!o||!o.k||Date.now()-(o.t||0)>20000)return;
+ var direct={slang:'wfsyBtn',trans:'wftrBtn',reader:'wfsrBtn'},t0=Date.now(),stage=0;
+ function tick(){
+  if(Date.now()-t0>30000)return;
+  var d=document;
+  if(d.readyState!=='complete'){return setTimeout(tick,150)}
+  if(direct[o.k]){var b=d.getElementById(direct[o.k]);if(b){b.click();return}return setTimeout(tick,150)}
+  if(stage===0){var h=d.getElementById('flHome');if(h){h.click();stage=1}return setTimeout(tick,200)}
+  var r=d.querySelector('#flRows .flr[data-k="'+o.k+'"]');
+  if(r){r.click();return}
+  setTimeout(tick,150)}
+ tick()}catch(e){}})();
+
+/* ============ 8) CLICK TICK: a very soft key-press sound on every button (off / soft / medium), shared by all apps ============ */
+var CK='wfhub_click_v1',AC=null,lastT=0;
+function clickMode(){var m=lg(CK);return (m==='off'||m==='med'||m==='soft')?m:'soft'}
+function setClickMode(m){ls(CK,m)}
+function tick(force){
+ try{var m=clickMode();if(m==='off'&&!force)return;var vol=m==='med'?0.09:0.04;
+  var now=Date.now();if(now-lastT<35)return;lastT=now;
+  var AX=window.AudioContext||window.webkitAudioContext;if(!AX)return;
+  if(!AC)AC=new AX();if(AC.state==='suspended')AC.resume();
+  var t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();
+  o.type='sine';o.frequency.setValueAtTime(1900,t);o.frequency.exponentialRampToValueAtTime(1150,t+0.03);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.004);g.gain.exponentialRampToValueAtTime(0.0001,t+0.045);
+  o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+0.05);
+ }catch(e){}
+}
+var CSEL='button,a[href],[onclick],[role=button],summary,.nav-item,.interactive-card,.p-tile,.flr,.back-pill,input[type=button],input[type=submit],select';
+var primed=false;
+function hit(e){var t=e.target;if(!t||!t.closest)return false;var c=t.closest(CSEL);if(!c)return false;if(c.disabled||c.getAttribute('aria-disabled')==='true')return false;return true}
+document.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse'&&e.button!==0)return;if(!hit(e))return;if(AC&&AC.state==='running')tick()},true);
+document.addEventListener('pointerup',function(e){if(primed)return;if(!hit(e))return;primed=true;tick()},true);
+document.addEventListener('click',function(e){if(!primed&&hit(e)){primed=true;tick()}},true);
+window.HUBCORE={ver:VER,clickMode:clickMode,setClickMode:setClickMode,tick:tick,preview:preview,isBad:isBad,resetBad:function(){try{LS.removeItem(BK)}catch(e){}},voices:function(){return ranked()},best:function(){var b=bestFor(window);return b&&b.v},choose:function(v){if(v)ls(VK,v);else try{LS.removeItem(VK)}catch(e){}},chosen:chosenName,
  say:function(text,rate){try{var u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=rate||.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}},
  openPdf:openPdf,closePdf:closePdf,backup:backup,restore:restore,saveFile:saveFile,lastBackupDays:lastBackupDays,selfTest:selfTest,persist:persist,patchWin:patchWin,rank:rank};
 window.__HUBCORE=1;

@@ -1,0 +1,1475 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>English Learning Academy — نسخه هوشمند و تعاملی</title>
+<style>
+:root {
+  --bg-outer: #040711;
+  --bg-top: #132047;
+  --bg-mid: #0b132e;
+  --bg-bot: #060a19;
+  --card-top: #172552;
+  --card-bot: #0d1533;
+  --gold-bright: #fff5cc;
+  --gold: #e6be67;
+  --gold-deep: #b3852e;
+  --gold-stroke: rgba(230, 190, 103, 0.38);
+  --gold-inner: rgba(230, 190, 103, 0.16);
+  --txt: #f5ebd6;
+  --mut: #9aa9cf;
+  --ok: #7ce896;
+  --err: #ff8585;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  height: 100%;
+  background: var(--bg-outer);
+  color: var(--txt);
+  font-family: Tahoma, system-ui, -apple-system, sans-serif;
+  overflow: hidden;
+}
+
+body {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+#app {
+  width: 100%;
+  max-width: 430px;
+  height: 100dvh;
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(120% 50% at 50% 0%, var(--bg-top) 0%, var(--bg-mid) 50%, var(--bg-bot) 100%);
+}
+
+@media (min-width: 470px) {
+  #app {
+    height: 94dvh;
+    max-height: 860px;
+    border-radius: 38px;
+    border: 1.5px solid var(--gold-stroke);
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.92), 0 0 40px rgba(230, 190, 103, 0.14);
+  }
+}
+
+/* گوشه‌های تزئینی دوخطی و ستاره چهارپَر بالا */
+.corner-orn {
+  position: absolute;
+  top: 10px;
+  width: 115px;
+  height: 75px;
+  pointer-events: none;
+  z-index: 15;
+}
+.corner-orn.left { left: 10px; }
+.corner-orn.right { right: 10px; transform: scaleX(-1); }
+
+/* ذرات نورانی ریز پس‌زمینه */
+.bg-sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background-image:
+    radial-gradient(2px 2px at 14% 25%, rgba(255, 245, 204, 0.7), transparent),
+    radial-gradient(2px 2px at 86% 22%, rgba(230, 190, 103, 0.8), transparent),
+    radial-gradient(1.5px 1.5px at 22% 62%, rgba(230, 190, 103, 0.45), transparent),
+    radial-gradient(2px 2px at 80% 74%, rgba(255, 245, 204, 0.55), transparent);
+}
+
+/* صفحات */
+.scr {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  padding: 20px 16px 102px;
+  overflow-y: auto;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px);
+  transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s;
+}
+.scr::-webkit-scrollbar { display: none; }
+.scr.on {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+
+.header-logo {
+  text-align: center;
+  margin: 6px 0 12px;
+}
+.header-logo h1 {
+  font-family: Georgia, serif;
+  font-size: 29px;
+  font-weight: 700;
+  background: linear-gradient(180deg, #fff6d4 0%, #e6be67 55%, #b3852e 100%);
+  -webkit-background-clip: text;
+  color: transparent;
+  line-height: 1.2;
+}
+.header-logo .sub {
+  font-family: Georgia, serif;
+  font-size: 9px;
+  letter-spacing: 4px;
+  color: var(--mut);
+  margin-top: 3px;
+}
+
+/* کارت قهرمان */
+.hero-box {
+  position: relative;
+  border-radius: 24px;
+  border: 1.2px solid rgba(230, 190, 103, 0.65);
+  background: linear-gradient(180deg, rgba(24, 38, 84, 0.9) 0%, rgba(11, 19, 46, 0.98) 100%);
+  padding: 16px 16px 14px;
+  margin-bottom: 14px;
+  text-align: center;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.6), inset 0 0 24px rgba(230, 190, 103, 0.1);
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+.hero-box::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 19px;
+  border: 1px solid var(--gold-inner);
+  pointer-events: none;
+}
+.hero-box:active { transform: scale(0.985); }
+
+.pill-top {
+  display: inline-block;
+  font-family: Georgia, serif;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--gold-bright);
+  background: #0a1129;
+  border: 1px solid var(--gold-stroke);
+  padding: 3px 14px;
+  border-radius: 20px;
+  margin-bottom: 10px;
+}
+
+.avatar-stage {
+  position: relative;
+  width: 94px;
+  height: 94px;
+  margin: 0 auto 14px;
+}
+.avatar-glow {
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(230, 190, 103, 0.38) 0%, transparent 70%);
+}
+.avatar-circle {
+  position: relative;
+  width: 94px;
+  height: 94px;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  box-shadow: 0 0 0 3px #0c1430, 0 0 22px rgba(230, 190, 103, 0.45);
+  overflow: hidden;
+  background: #14224f;
+}
+.avatar-circle svg { width: 100%; height: 100%; display: block; }
+
+.status-pill {
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, #fae39c, #cfa042);
+  color: #0b122b;
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 12px;
+  white-space: nowrap;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6);
+}
+
+.hero-box h2 {
+  font-family: Georgia, serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--gold-bright);
+  margin-bottom: 3px;
+}
+.hero-box .desc {
+  font-size: 11px;
+  color: #c2ceeb;
+  margin-bottom: 12px;
+}
+
+.enter-btn {
+  display: block;
+  width: 92%;
+  margin: 0 auto;
+  padding: 10px 12px 9px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fae39c 0%, #dfb356 55%, #c29132 100%);
+  color: #091026;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+.enter-btn .main-t {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.enter-btn .sub-t {
+  display: block;
+  font-size: 9.5px;
+  color: #1f2b4d;
+  margin-top: 2px;
+}
+
+.sec-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 2px 8px;
+}
+.sec-row h3 {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--txt);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sec-tag {
+  font-size: 9.5px;
+  color: var(--gold);
+  border: 1px solid var(--gold-stroke);
+  background: rgba(230, 190, 103, 0.08);
+  padding: 2px 9px;
+  border-radius: 12px;
+}
+
+.story-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.media-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+/* استایل پایه کارت‌ها و افکت هایلایت مخملی هنگام انتخاب */
+.interactive-card,
+.p-tile {
+  position: relative;
+  border-radius: 17px;
+  border: 1px solid var(--gold-stroke);
+  background: linear-gradient(180deg, var(--card-top) 0%, var(--card-bot) 100%);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: hidden;
+}
+
+.interactive-card::before,
+.p-tile::before {
+  content: "";
+  position: absolute;
+  inset: 3.5px;
+  border-radius: 13.5px;
+  border: 1px solid var(--gold-inner);
+  pointer-events: none;
+  transition: all 0.25s ease;
+}
+
+.interactive-card:active,
+.p-tile:active {
+  transform: scale(0.96);
+}
+
+.interactive-card.lit,
+.p-tile.lit,
+.hero-box.lit {
+  background: radial-gradient(ellipse at 50% 42%, rgba(230, 190, 103, 0.38) 0%, rgba(230, 190, 103, 0.14) 68%, rgba(16, 26, 58, 0.95) 100%) !important;
+  border: 1.3px solid rgba(255, 245, 204, 0.85) !important;
+  box-shadow:
+    0 0 22px rgba(230, 190, 103, 0.36),
+    0 8px 20px rgba(0, 0, 0, 0.55),
+    inset 0 0 16px rgba(255, 245, 204, 0.18) !important;
+}
+
+.interactive-card.lit::before,
+.p-tile.lit::before,
+.hero-box.lit::before {
+  border: 1px solid rgba(255, 245, 204, 0.48) !important;
+}
+
+.interactive-card.lit,
+.interactive-card.lit span,
+.p-tile.lit .t1,
+.p-tile.lit .ico {
+  color: var(--gold-bright) !important;
+  text-shadow: 0 0 10px rgba(230, 190, 103, 0.55);
+}
+
+.p-tile.lit .t2 {
+  color: #e6d5ad !important;
+}
+
+.story-btn {
+  padding: 13px 8px;
+  text-align: center;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--txt);
+}
+
+.media-btn {
+  padding: 11px 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--txt);
+}
+
+.flash-banner {
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.flash-info { flex: 1; }
+.flash-info h3 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--txt);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.mini-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.mini-pills span {
+  font-size: 9.5px;
+  color: #d6e0fa;
+  border: 1px solid rgba(230, 190, 103, 0.32);
+  background: rgba(9, 15, 38, 0.7);
+  padding: 3px 8px;
+  border-radius: 10px;
+}
+
+.cards-fan {
+  position: relative;
+  width: 84px;
+  height: 72px;
+  flex: none;
+}
+.cards-fan div {
+  position: absolute;
+  width: 42px;
+  height: 58px;
+  border-radius: 8px;
+  border: 1.2px solid var(--gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.6);
+}
+.cards-fan div:nth-child(1) {
+  left: 34px; top: 8px;
+  background: #1c2e6b; color: var(--gold-bright); font-size: 13px;
+  transform: rotate(-16deg);
+}
+.cards-fan div:nth-child(2) {
+  left: 20px; top: 6px;
+  background: #243980; color: var(--gold); font-size: 10px;
+  transform: rotate(-4deg);
+}
+.cards-fan div:nth-child(3) {
+  left: 4px; top: 8px;
+  background: linear-gradient(180deg, #fae39c, #cfa042);
+  color: #091026; font-size: 12.5px;
+  transform: rotate(10deg);
+}
+
+/* هدر صفحه دوم و صفحات داخلی */
+.top-back {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  padding-top: 4px;
+}
+.back-pill {
+  border: 1px solid var(--gold-stroke);
+  background: rgba(16, 27, 61, 0.9);
+  color: var(--txt);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 6px 14px;
+  border-radius: 14px;
+  cursor: pointer;
+}
+.back-pill:active { transform: scale(0.95); }
+
+.orn-header {
+  text-align: center;
+  margin: 2px 0 14px;
+  position: relative;
+}
+.orn-svg {
+  width: 220px;
+  height: 16px;
+  display: block;
+  margin: 0 auto;
+}
+.orn-svg.bottom { transform: scaleY(-1); }
+.title-with-sparks {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 2px 0;
+}
+.title-with-sparks h2 {
+  font-size: 22px;
+  font-weight: 700;
+  background: linear-gradient(180deg, #fff5cf 0%, #e6be67 60%, #b88b32 100%);
+  -webkit-background-clip: text;
+  color: transparent;
+}
+.spark-cluster {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.orn-header .en-sub {
+  font-family: Georgia, serif;
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: var(--mut);
+  margin: 2px 0 4px;
+}
+
+.prac-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.p-tile {
+  padding: 12px 8px 10px;
+  text-align: center;
+}
+.p-tile .ico {
+  width: 24px;
+  height: 24px;
+  margin: 0 auto 5px;
+  color: var(--gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.p-tile .t1 {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--txt);
+}
+.p-tile .t2 {
+  display: block;
+  font-size: 10.5px;
+  color: var(--mut);
+  margin-top: 2px;
+}
+.p-tile.wide {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: right;
+  padding: 11px 15px;
+}
+.p-tile.wide .ico {
+  margin: 0;
+  width: 26px;
+  height: 26px;
+  flex: none;
+}
+
+/* ===== استایل‌های بخش‌های تعاملی (کلاس، استوری، رسانه، فلش‌ها) ===== */
+.panel-card {
+  border-radius: 20px;
+  border: 1px solid var(--gold-stroke);
+  background: linear-gradient(180deg, rgba(22, 36, 80, 0.92), rgba(11, 18, 44, 0.96));
+  padding: 15px;
+  margin-bottom: 12px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+}
+.panel-card h3 {
+  font-size: 15px;
+  color: var(--gold-bright);
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* مراحل کلاس مرکزی */
+.step-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(154, 169, 207, 0.22);
+  background: rgba(9, 15, 38, 0.65);
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.step-item.done {
+  border-color: var(--ok);
+  background: rgba(124, 232, 150, 0.1);
+}
+.step-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gold-bright);
+  flex: none;
+}
+.step-item.done .step-num {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: #06120a;
+}
+
+/* متن تعاملی استوری */
+.story-text {
+  direction: ltr;
+  text-align: left;
+  font-family: Georgia, serif;
+  font-size: 15.5px;
+  line-height: 1.9;
+  color: #eef3ff;
+  background: rgba(7, 12, 30, 0.7);
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--gold-inner);
+  margin-bottom: 10px;
+}
+.w-hl {
+  color: var(--gold-bright);
+  border-bottom: 1.5px dashed var(--gold);
+  cursor: pointer;
+  padding: 0 3px;
+  border-radius: 4px;
+}
+.w-hl:active, .w-hl.sel {
+  background: rgba(230, 190, 103, 0.3);
+}
+
+.word-popup {
+  border-radius: 14px;
+  border: 1px solid var(--gold);
+  background: rgba(18, 30, 68, 0.95);
+  padding: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+/* فلش کارت تعاملی */
+.flash-box {
+  min-height: 190px;
+  border-radius: 22px;
+  border: 1.5px solid var(--gold);
+  background: radial-gradient(circle at 50% 30%, #22377a, #0e1736);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  cursor: pointer;
+  margin-bottom: 12px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+}
+.flash-en {
+  font-family: Georgia, serif;
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--gold-bright);
+  direction: ltr;
+  margin-bottom: 8px;
+}
+.flash-fa {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ok);
+  margin-top: 8px;
+}
+.quiz-opt {
+  width: 100%;
+  text-align: right;
+  padding: 11px 14px;
+  margin-bottom: 8px;
+  border-radius: 13px;
+  border: 1px solid var(--gold-stroke);
+  background: rgba(16, 27, 61, 0.85);
+  color: var(--txt);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.quiz-opt.correct {
+  border-color: var(--ok);
+  background: rgba(124, 232, 150, 0.2);
+  color: var(--ok);
+}
+.quiz-opt.wrong {
+  border-color: var(--err);
+  background: rgba(255, 133, 133, 0.2);
+  color: var(--err);
+}
+
+.btn-gold {
+  background: linear-gradient(180deg, #fae39c, #cfa042);
+  color: #091026;
+  font-weight: 700;
+  border: 0;
+  border-radius: 12px;
+  padding: 9px 16px;
+  font-size: 12.5px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.btn-gold:active { transform: scale(0.96); }
+
+textarea.inp, input.inp {
+  width: 100%;
+  background: rgba(7, 12, 30, 0.85);
+  border: 1px solid var(--gold-stroke);
+  border-radius: 12px;
+  padding: 10px 12px;
+  color: var(--txt);
+  font-family: inherit;
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+
+/* نوار ناوبری پایین */
+.nav-bar {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 12px;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px;
+  border-radius: 28px;
+  background: linear-gradient(180deg, rgba(16, 26, 58, 0.96), rgba(9, 15, 36, 0.99));
+  border: 1px solid var(--gold-stroke);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85);
+}
+
+.nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 4px;
+  border-radius: 22px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--mut);
+  cursor: pointer;
+  transition: all 0.25s ease;
+  border: 1px solid transparent;
+}
+.nav-item svg {
+  width: 20px;
+  height: 20px;
+  margin-bottom: 2px;
+}
+.nav-item.active {
+  background: radial-gradient(ellipse at 50% 45%, rgba(230, 190, 103, 0.42) 0%, rgba(230, 190, 103, 0.15) 75%);
+  border: 1px solid rgba(255, 245, 204, 0.78);
+  color: var(--gold-bright);
+  box-shadow: 0 0 20px rgba(230, 190, 103, 0.32), inset 0 0 12px rgba(255, 245, 204, 0.15);
+}
+
+/* منوی تنظیمات */
+.back {
+  position: fixed;
+  inset: 0;
+  background: rgba(3, 6, 18, 0.84);
+  z-index: 60;
+  opacity: 0;
+  visibility: hidden;
+  transition: 0.25s;
+  display: flex;
+  justify-content: center;
+}
+.back.on { opacity: 1; visibility: visible; }
+.sheet {
+  align-self: flex-end;
+  width: 100%;
+  max-width: 430px;
+  background: linear-gradient(180deg, #162452 0%, #091026 100%);
+  border-top: 1.5px solid var(--gold);
+  border-radius: 28px 28px 0 0;
+  padding: 16px 16px 24px;
+  max-height: 82dvh;
+  overflow-y: auto;
+  transform: translateY(100%);
+  transition: 0.3s ease;
+}
+.back.on .sheet { transform: none; }
+.sheet h2 {
+  text-align: center;
+  color: var(--gold-bright);
+  font-size: 17px;
+  margin-bottom: 12px;
+}
+.acc {
+  border: 1px solid var(--gold-stroke);
+  border-radius: 14px;
+  margin-bottom: 8px;
+  background: rgba(11, 19, 46, 0.85);
+  overflow: hidden;
+}
+.acc > div:first-child {
+  padding: 12px 14px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  cursor: pointer;
+}
+.acc .bd {
+  display: none;
+  padding: 0 14px 12px;
+  font-size: 11.5px;
+  color: var(--mut);
+  line-height: 1.8;
+}
+.acc.o .bd { display: block; }
+.row-s {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px dashed rgba(164, 178, 212, 0.25);
+  padding: 5px 0;
+}
+.ok { color: var(--ok); }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 92px;
+  transform: translateX(-50%);
+  background: #0c1536;
+  border: 1px solid var(--gold);
+  color: var(--gold-bright);
+  padding: 8px 18px;
+  border-radius: 14px;
+  font-size: 12px;
+  opacity: 0;
+  transition: 0.25s;
+  z-index: 90;
+  pointer-events: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.75);
+}
+.toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <!-- گوشه‌های تزئینی اسلیمی -->
+  <svg class="corner-orn left" viewBox="0 0 120 80" fill="none">
+    <path d="M2 75 L2 32 Q2 4 30 4 L115 4" stroke="#e6be67" stroke-width="1.4" stroke-opacity="0.75"/>
+    <path d="M8 75 L8 35 Q8 10 33 10 L115 10" stroke="#e6be67" stroke-width="0.9" stroke-opacity="0.45"/>
+    <path d="M24 24 L26 17 L28 24 L35 26 L28 28 L26 35 L24 28 L17 26 Z" fill="#fff4c7"/>
+  </svg>
+  <svg class="corner-orn right" viewBox="0 0 120 80" fill="none">
+    <path d="M2 75 L2 32 Q2 4 30 4 L115 4" stroke="#e6be67" stroke-width="1.4" stroke-opacity="0.75"/>
+    <path d="M8 75 L8 35 Q8 10 33 10 L115 10" stroke="#e6be67" stroke-width="0.9" stroke-opacity="0.45"/>
+    <path d="M24 24 L26 17 L28 24 L35 26 L28 28 L26 35 L24 28 L17 26 Z" fill="#fff4c7"/>
+  </svg>
+
+  <div class="bg-sparks"></div>
+
+  <!-- ===== صفحه ۱: خانه ===== -->
+  <section class="scr on" id="hub">
+    <div class="header-logo">
+      <h1>Learning English</h1>
+      <div class="sub">YOUR ENGLISH JOURNEY</div>
+    </div>
+
+    <div class="hero-box" onclick="openClassroom()">
+      <div class="pill-top">ACADEMY CLASSROOM</div>
+      <div class="avatar-stage">
+        <div class="avatar-glow"></div>
+        <div class="avatar-circle">
+          <svg viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="60" fill="#1b2d6b"/>
+            <path d="M26 114 C28 84, 42 74, 60 74 C78 74, 92 84, 94 114 Z" fill="#121e4a"/>
+            <path d="M51 74 L60 92 L69 74 Z" fill="#f5ebd6"/>
+            <rect x="53" y="60" width="14" height="16" rx="6" fill="#ecc0a3"/>
+            <path d="M36 46 C36 22, 84 22, 84 46 C86 64, 82 76, 78 80 C76 62, 70 52, 60 52 C50 52, 44 62, 42 80 C38 76, 34 64, 36 46 Z" fill="#3a2318"/>
+            <ellipse cx="60" cy="46" rx="17" ry="20" fill="#f5ceb4"/>
+            <path d="M43 42 C46 28, 74 28, 77 42 C72 34, 48 34, 43 42 Z" fill="#3a2318"/>
+            <circle cx="53" cy="45" r="2.2" fill="#231712"/>
+            <circle cx="67" cy="45" r="2.2" fill="#231712"/>
+            <path d="M54 55 Q60 60 66 55" stroke="#b85d52" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="status-pill">آمادهٔ شروع جلسه</div>
+      </div>
+
+      <h2>English Learning Academy</h2>
+      <div class="desc">کلاس مرکزی با خانم اِما · برنامهٔ روزانهٔ ۶۰ دقیقه‌ای</div>
+
+      <div class="enter-btn">
+        <span class="main-t">ورود به کلاس ◀</span>
+        <span class="sub-t" id="homeProgress">امروز: مرحلهٔ ۱ از ۶ · مرور کلمه‌ها</span>
+      </div>
+    </div>
+
+    <div class="sec-row">
+      <h3>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" style="color:#e6be67"><path d="M4 3h7a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H4V3zm16 0h-7a3 3 0 0 0-3 3v14a2 2 0 0 1 2-2h8V3z"/></svg>
+        داستان‌ها
+      </h3>
+      <span class="sec-tag">کتابخانهٔ تعاملی</span>
+    </div>
+    <div class="story-grid">
+      <div class="interactive-card story-btn lit" onclick="openStory(1)">استوری ۱</div>
+      <div class="interactive-card story-btn" onclick="openStory(2)">استوری ۲</div>
+    </div>
+
+    <div class="sec-row">
+      <h3>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" style="color:#e6be67"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm2 3v2h2V7H6zm0 4v2h2v-2H6zm0 4v2h2v-2H6zm10-8v2h2V7h-2zm0 4v2h2v-2h-2zm0 4v2h2v-2h-2z"/></svg>
+        رسانه
+      </h3>
+    </div>
+    <div class="media-grid">
+      <button class="interactive-card media-btn" onclick="openMedia('Movie')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" style="color:#e6be67"><path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z"/></svg>
+        <span>Movie</span>
+      </button>
+      <button class="interactive-card media-btn lit" onclick="openMedia('Podcast')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" style="color:#e6be67"><path d="M12 1a9 9 0 0 0-9 9v7c0 1.66 1.34 3 3 3h3v-8H5v-2c0-3.87 3.13-7 7-7s7 3.13 7 7v2h-4v8h3c1.66 0 3-1.34 3-3v-7a9 9 0 0 0-9-9z"/></svg>
+        <span>Podcast</span>
+      </button>
+      <button class="interactive-card media-btn" onclick="openMedia('TV & Radio')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" style="color:#e6be67"><path d="M21 6h-7.59l3.29-3.29L16 2l-4 4-4-4-.71.71L10.59 6H3a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm0 13H3V8h18v11z"/></svg>
+        <span>TV &amp; Radio</span>
+      </button>
+    </div>
+
+    <div class="interactive-card flash-banner" onclick="show('prac')">
+      <div class="flash-info">
+        <h3>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" style="color:#e6be67"><rect x="4" y="2" width="16" height="20" rx="2.5"/></svg>
+          فلش‌ها (<span id="vocabCountHome">6</span> واژه)
+        </h3>
+        <div class="mini-pills">
+          <span>فلش هوشمند</span>
+          <span>فلش ۴ گزینه‌ای</span>
+          <span>Translation</span>
+          <span>Speaking</span>
+        </div>
+      </div>
+      <div class="cards-fan">
+        <div>A</div>
+        <div>12<br>45</div>
+        <div>بلد!</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== صفحه ۲: فلش‌ها و تمرین‌ها ===== -->
+  <section class="scr" id="prac">
+    <div class="top-back">
+      <button class="back-pill" onclick="show('hub')">‹ بازگشت به خانه</button>
+    </div>
+
+    <div class="orn-header">
+      <svg class="orn-svg" viewBox="0 0 260 20" fill="none">
+        <line x1="15" y1="12" x2="88" y2="12" stroke="#e6be67" stroke-width="1.1" stroke-opacity="0.75"/>
+        <line x1="172" y1="12" x2="245" y2="12" stroke="#e6be67" stroke-width="1.1" stroke-opacity="0.75"/>
+        <path d="M92 12 C98 4, 108 4, 112 12 C116 18, 122 18, 125 10 L130 3 L135 10 C138 18, 144 18, 148 12 C152 4, 162 4, 168 12" stroke="#e6be67" stroke-width="1.3" fill="none"/>
+        <circle cx="130" cy="14" r="2" fill="#fff4c7"/>
+      </svg>
+
+      <div class="title-with-sparks">
+        <span class="spark-cluster">
+          <svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 2L14 10L22 12L14 14L12 22L10 14L2 12L10 10Z" fill="#fff4c7"/></svg>
+          <svg width="10" height="10" viewBox="0 0 24 24" style="margin-top:-10px"><path d="M12 2L14 10L22 12L14 14L12 22L10 14L2 12L10 10Z" fill="#e6be67"/></svg>
+        </span>
+        <h2>فلش‌ها و تمرین‌ها</h2>
+        <span class="spark-cluster">
+          <svg width="10" height="10" viewBox="0 0 24 24" style="margin-top:-10px"><path d="M12 2L14 10L22 12L14 14L12 22L10 14L2 12L10 10Z" fill="#e6be67"/></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 2L14 10L22 12L14 14L12 22L10 14L2 12L10 10Z" fill="#fff4c7"/></svg>
+        </span>
+      </div>
+
+      <div class="en-sub">PRACTICE &amp; FLASHCARDS</div>
+
+      <svg class="orn-svg bottom" viewBox="0 0 260 20" fill="none">
+        <line x1="15" y1="12" x2="88" y2="12" stroke="#e6be67" stroke-width="1.1" stroke-opacity="0.75"/>
+        <line x1="172" y1="12" x2="245" y2="12" stroke="#e6be67" stroke-width="1.1" stroke-opacity="0.75"/>
+        <path d="M92 12 C98 4, 108 4, 112 12 C116 18, 122 18, 125 10 L130 3 L135 10 C138 18, 144 18, 148 12 C152 4, 162 4, 168 12" stroke="#e6be67" stroke-width="1.3" fill="none"/>
+        <circle cx="130" cy="14" r="2" fill="#fff4c7"/>
+      </svg>
+    </div>
+
+    <div class="prac-grid">
+      <div class="p-tile" onclick="openTool('journey')">
+        <div class="ico"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M9 2h6"/><path d="M12 2v3"/></svg></div>
+        <span class="t1">Word Journey</span>
+        <span class="t2">سفر واژه‌ها</span>
+      </div>
+
+      <div class="p-tile" onclick="openTool('family')">
+        <div class="ico"><svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor"><path d="M17 11c.34 0 .67.04 1 .09V10a6 6 0 0 0-12 0v1.09c.33-.05.66-.09 1-.09a5 5 0 0 0-1 9.9V22h4v-5H8v-2h4v7h4v-7h-2v-2h2a5 5 0 0 0 1-9.9z"/></svg></div>
+        <span class="t1">Word Family</span>
+        <span class="t2">ریشه و شکل‌ها</span>
+      </div>
+
+      <div class="p-tile lit" onclick="openTool('quiz')">
+        <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg></div>
+        <span class="t1">فلش ۴ گزینه‌ای</span>
+        <span class="t2">مرور کلمه‌ها</span>
+      </div>
+
+      <div class="p-tile" onclick="openTool('smart')">
+        <div class="ico"><svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h9a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm4.5 5.5L8 13l2.5 3.5L13 13l-2.5-3.5z"/><path d="M18 7l2.5 1.2L17 19l-1.5-.5L18 7z"/></svg></div>
+        <span class="t1">فلش هوشمند</span>
+        <span class="t2">تصویر و معنی</span>
+      </div>
+
+      <div class="p-tile" onclick="openTool('slang')">
+        <div class="ico"><svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.58 2 11c0 2.13 1.05 4.07 2.75 5.5L3.5 21l4.85-2.15c1.16.32 2.39.5 3.65.5 5.5 0 10-3.58 10-8s-4.5-8.35-10-8.35zm-4 9a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm4 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm4 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg></div>
+        <span class="t1">Slang Lab</span>
+        <span class="t2">اسلنگ و اصطلاحات</span>
+      </div>
+
+      <div class="p-tile" onclick="openTool('trans')">
+        <div class="ico"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.5" ry="9.5"/><line x1="2.5" y1="9" x2="21.5" y2="9"/><line x1="2.5" y1="15" x2="21.5" y2="15"/></svg></div>
+        <span class="t1">Translation Lab</span>
+        <span class="t2">متن و تصویر</span>
+      </div>
+
+      <div class="p-tile" onclick="openTool('sentence')">
+        <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></div>
+        <span class="t1">Sentence Lab</span>
+        <span class="t2">تمرین جمله‌سازی</span>
+      </div>
+
+      <div class="p-tile" onclick="openTool('speak')">
+        <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15a.998.998 0 0 0-.98-.85c-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08a6.993 6.993 0 0 0 5.91-5.78c.1-.6-.39-1.14-1-1.14z"/></svg></div>
+        <span class="t1">Speaking</span>
+        <span class="t2">تمرین گفتار</span>
+      </div>
+
+      <div class="p-tile wide" onclick="openTool('pdf')">
+        <div class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
+        <div>
+          <span class="t1">استودیوی PDF درس</span>
+          <span class="t2">درس را بچسبان؛ PDF زیبای A4 بگیر</span>
+        </div>
+      </div>
+
+      <div class="p-tile wide" onclick="openTool('reader')">
+        <div class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="8" x2="17" y2="8"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="7" y1="16" x2="13" y2="16"/></svg></div>
+        <div>
+          <span class="t1">Smart Reader</span>
+          <span class="t2">متن و ترجمهٔ کلمه‌به‌کلمه</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== صفحه ۳: کلاس مرکزی با خانم اِما ===== -->
+  <section class="scr" id="classroom">
+    <div class="top-back">
+      <button class="back-pill" onclick="show('hub')">‹ بازگشت به خانه</button>
+      <span class="sec-tag" id="classTimer">⏱ 00:00</span>
+    </div>
+    <div class="panel-card" style="text-align:center">
+      <h3>👩‍🏫 کلاس مرکزی — خانم اِما</h3>
+      <p style="font-size:12.5px;color:#fff4c7;direction:ltr;margin-bottom:4px">"Welcome back! Let's complete today's 6-step English session."</p>
+      <p style="font-size:11.5px;color:var(--mut);margin-bottom:10px">خوش برگشتی! بیا برنامه ۶ مرحله‌ای امروز را با هم کامل کنیم.</p>
+      <button class="btn-gold" onclick="speakText('Welcome back! Let us complete today\'s six step English session.')">🔊 شنیدن صدای استاد</button>
+    </div>
+
+    <div class="panel-card">
+      <h3>📋 برنامهٔ ۶۰ دقیقه‌ای امروز</h3>
+      <div id="stepsList"></div>
+    </div>
+  </section>
+
+  <!-- ===== صفحه ۴: کتابخانه داستان‌ها ===== -->
+  <section class="scr" id="storyView">
+    <div class="top-back">
+      <button class="back-pill" onclick="show('hub')">‹ بازگشت به خانه</button>
+      <span class="sec-tag" id="storyBadge">Story 1</span>
+    </div>
+    <div class="panel-card">
+      <h3 id="storyTitle">📖 داستان تعاملی</h3>
+      <p style="font-size:11.5px;color:var(--mut);margin-bottom:10px">روی کلمات طلایی بزنید تا معنی و تلفظ را ببینید و به فلش‌ها اضافه کنید:</p>
+      <div class="story-text" id="storyBody"></div>
+      <div class="word-popup" id="wordPopup" style="display:none">
+        <div>
+          <strong id="wpEn" style="color:var(--gold-bright);font-size:15px"></strong>
+          <div id="wpFa" style="font-size:12px;color:var(--ok)"></div>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="back-pill" onclick="speakCurrentWord()">🔊</button>
+          <button class="btn-gold" onclick="saveWordToBox()">+ افزودن به فلش</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== صفحه ۵: رسانه (فیلم، پادکست، تلویزیون) ===== -->
+  <section class="scr" id="mediaView">
+    <div class="top-back">
+      <button class="back-pill" onclick="show('hub')">‹ بازگشت به خانه</button>
+      <span class="sec-tag" id="mediaBadge">Podcast</span>
+    </div>
+    <div class="panel-card" id="mediaBody"></div>
+  </section>
+
+  <!-- ===== صفحه ۶: محیط اجرای ابزارهای آموزشی و فلش‌ها ===== -->
+  <section class="scr" id="toolView">
+    <div class="top-back">
+      <button class="back-pill" onclick="show('prac')">‹ بازگشت به تمرین‌ها</button>
+      <span class="sec-tag" id="toolBadge">تمرین</span>
+    </div>
+    <div id="toolBody"></div>
+  </section>
+
+  <!-- نوار ناوبری پایین -->
+  <div class="nav-bar">
+    <div class="nav-item active" data-g="hub" onclick="show('hub')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 10l9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V10z"/><path d="M9 22V13h6v9"/></svg>
+      خانه
+    </div>
+    <div class="nav-item" data-g="prac" onclick="show('prac')">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h9a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm4.5 5.5L8 13l2.5 3.5L13 13l-2.5-3.5z"/><path d="M18 7l2.5 1.2L17 19l-1.5-.5L18 7z" opacity="0.8"/></svg>
+      تمرین‌ها
+    </div>
+    <div class="nav-item" data-g="set" onclick="openSet()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      تنظیمات
+    </div>
+  </div>
+
+  <!-- منوی تنظیمات -->
+  <div class="back" id="back" onclick="if(event.target===this)closeSet()">
+    <div class="sheet">
+      <h2>⚙️ تنظیمات آکادمی</h2>
+      <div class="acc o">
+        <div onclick="this.parentNode.classList.toggle('o')"><span>📊 وضعیت حافظهٔ مشترک</span><span>‹</span></div>
+        <div class="bd">
+          <div class="row-s"><span>کل واژه‌های ذخیره شده</span><span class="ok" id="setWordCount">۶ واژه فعال</span></div>
+          <div class="row-s"><span>Story 1 &amp; 2</span><span class="ok">✓ متصل</span></div>
+          <div class="row-s"><span>Movie / Podcast</span><span class="ok">✓ متصل</span></div>
+        </div>
+      </div>
+      <div class="acc">
+        <div onclick="this.parentNode.classList.toggle('o')"><span>🔊 تست صدای تلفظ انگلیسی</span><span>‹</span></div>
+        <div class="bd">
+          <button class="btn-gold" onclick="speakText('Hello! Your English pronunciation system is working perfectly.')">▶ پخش صدای نمونه</button>
+        </div>
+      </div>
+      <div style="text-align:center;margin-top:12px">
+        <button class="back-pill" style="width:100%;padding:10px" onclick="closeSet()">بستن</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+/* بانک داده‌های هوشمند آکادمی */
+var vocabBank = [
+  { en: "Breakthrough", fa: "پیشرفت چشمگیر / کشف بزرگ", ex: "Learning a new language is a personal breakthrough." },
+  { en: "Eloquent", fa: "شیوا و فصیح", ex: "Emma gave an eloquent speech in the classroom." },
+  { en: "Resilient", fa: "تاب‌آور و بااراده", ex: "Resilient learners never give up." },
+  { en: "Serendipity", fa: "اتفاق خوشایند غیرمنتظره", ex: "Finding this academy was pure serendipity." },
+  { en: "Endeavor", fa: "تلاش و کوشش هدفمند", ex: "Speaking fluently requires daily endeavor." },
+  { en: "Momentum", fa: "شتاب و نیروی حرکت", ex: "Keep your study momentum every single day." }
+];
+
+var dailySteps = [
+  { title: "مرور کلمه‌های دیروز (۱۰ دقیقه)", action: "openTool('smart')", done: true },
+  { title: "خواندن استوری تعاملی (۱۵ دقیقه)", action: "openStory(1)", done: false },
+  { title: "گوش دادن به پادکست روز (۱۰ دقیقه)", action: "openMedia('Podcast')", done: false },
+  { title: "آزمون فلش ۴ گزینه‌ای (۱۰ دقیقه)", action: "openTool('quiz')", done: false },
+  { title: "تمرین جمله‌سازی (۱۰ دقیقه)", action: "openTool('sentence')", done: false },
+  { title: "تمرین گفتار با استاد (۵ دقیقه)", action: "openTool('speak')", done: false }
+];
+
+var selectedWord = null;
+var flashIdx = 0;
+var flashFlipped = false;
+var quizIdx = 0;
+var quizScore = 0;
+var secTimer = 0;
+
+/* تلفظ صوتی انگلیسی */
+function speakText(txt) {
+  showToast("🔊 در حال تلفظ: " + txt);
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(txt);
+    u.lang = 'en-US';
+    u.rate = 0.92;
+    window.speechSynthesis.speak(u);
+  }
+}
+
+/* ناوبری صفحات */
+function setNavActive(id) {
+  document.querySelectorAll('.nav-item').forEach(function(d) {
+    d.classList.toggle('active', d.dataset.g === id);
+  });
+}
+
+function show(id) {
+  if (id === 'hub' || id === 'prac') setNavActive(id);
+  document.querySelectorAll('.scr').forEach(function(e) {
+    e.classList.toggle('on', e.id === id);
+  });
+  closeSet();
+}
+
+function openSet() {
+  setNavActive('set');
+  document.getElementById('setWordCount').textContent = vocabBank.length + " واژه فعال";
+  document.getElementById('back').classList.add('on');
+}
+function closeSet() {
+  document.getElementById('back').classList.remove('on');
+  var activeScr = document.querySelector('.scr.on');
+  if (activeScr && (activeScr.id === 'hub' || activeScr.id === 'prac')) {
+    setNavActive(activeScr.id);
+  }
+}
+
+/* هایلایت مخملی کارت‌ها */
+document.addEventListener('click', function(e) {
+  var card = e.target.closest('.p-tile, .interactive-card, .hero-box');
+  if (card) {
+    var container = card.closest('.scr');
+    if (container) {
+      container.querySelectorAll('.p-tile, .interactive-card, .hero-box').forEach(function(s) {
+        s.classList.remove('lit');
+      });
+    }
+    card.classList.add('lit');
+  }
+});
+
+/* ۱. کلاس مرکزی */
+function openClassroom() {
+  renderSteps();
+  show('classroom');
+}
+
+function renderSteps() {
+  var doneCount = dailySteps.filter(function(s){ return s.done; }).length;
+  document.getElementById('homeProgress').textContent = "امروز: مرحلهٔ " + Math.min(doneCount + 1, 6) + " از ۶ · مرور کلمه‌ها";
+  var html = "";
+  dailySteps.forEach(function(st, i) {
+    html += '<div class="step-item ' + (st.done ? 'done' : '') + '" onclick="toggleStep(' + i + ')">' +
+      '<div class="step-num">' + (st.done ? '✓' : (i + 1)) + '</div>' +
+      '<div style="flex:1;font-size:12.5px;font-weight:700">' + st.title + '</div>' +
+      '<button class="back-pill" style="padding:4px 10px;font-size:10.5px" onclick="event.stopPropagation();' + st.action + '">شروع ◀</button>' +
+    '</div>';
+  });
+  document.getElementById('stepsList').innerHTML = html;
+}
+
+function toggleStep(i) {
+  dailySteps[i].done = !dailySteps[i].done;
+  renderSteps();
+  showToast(dailySteps[i].done ? "✅ مرحله تکمیل شد!" : "مرحله به حالت انتظار برگشت");
+}
+
+setInterval(function() {
+  if (document.getElementById('classroom').classList.contains('on')) {
+    secTimer++;
+    var m = String(Math.floor(secTimer / 60)).padStart(2, '0');
+    var s = String(secTimer % 60).padStart(2, '0');
+    document.getElementById('classTimer').textContent = "⏱ " + m + ":" + s;
+  }
+}, 1000);
+
+/* ۲. داستان‌های تعاملی */
+var stories = {
+  1: {
+    title: "📖 Story 1: The Midnight Express",
+    html: 'Last night, Sarah boarded the train with a sense of <span class="w-hl" onclick="pickWord(this,\'Anticipation\',\'انتظار و اشتیاق\',\'She waited with great anticipation.\')">anticipation</span>. Outside the window, the city lights began to <span class="w-hl" onclick="pickWord(this,\'Vanish\',\'ناپدید شدن\',\'The stars vanish at dawn.\')">vanish</span> into the fog. She opened her journal, determined to <span class="w-hl" onclick="pickWord(this,\'Embrace\',\'پذیرفتن / در آغوش گرفتن\',\'Embrace every new opportunity.\')">embrace</span> the unknown journey ahead.'
+  },
+  2: {
+    title: "📖 Story 2: Echoes of London",
+    html: 'Walking along the Thames, David noticed an <span class="w-hl" onclick="pickWord(this,\'Intricate\',\'پیچیده و ظریف\',\'The clock had an intricate design.\')">intricate</span> golden compass on an old wooden bench. Without <span class="w-hl" onclick="pickWord(this,\'Hesitation\',\'تردید و دو دلی\',\'He answered without hesitation.\')">hesitation</span>, he picked it up and realized the needle was pointing toward a hidden library.'
+  }
+};
+
+function openStory(num) {
+  document.getElementById('storyBadge').textContent = "Story " + num;
+  document.getElementById('storyTitle').textContent = stories[num].title;
+  document.getElementById('storyBody').innerHTML = stories[num].html;
+  document.getElementById('wordPopup').style.display = 'none';
+  show('storyView');
+}
+
+function pickWord(el, en, fa, ex) {
+  document.querySelectorAll('.w-hl').forEach(function(w){ w.classList.remove('sel'); });
+  el.classList.add('sel');
+  selectedWord = { en: en, fa: fa, ex: ex };
+  document.getElementById('wpEn').textContent = en;
+  document.getElementById('wpFa').textContent = fa;
+  document.getElementById('wordPopup').style.display = 'flex';
+  speakText(en);
+}
+
+function speakCurrentWord() {
+  if (selectedWord) speakText(selectedWord.en);
+}
+
+function saveWordToBox() {
+  if (!selectedWord) return;
+  var exists = vocabBank.some(function(v){ return v.en.toLowerCase() === selectedWord.en.toLowerCase(); });
+  if (!exists) {
+    vocabBank.unshift(selectedWord);
+    document.getElementById('vocabCountHome').textContent = vocabBank.length;
+    showToast("✅ واژه «" + selectedWord.en + "» به جعبه فلش‌ها اضافه شد!");
+  } else {
+    showToast("این واژه قبلاً در جعبه فلش‌ها ثبت شده است");
+  }
+}
+
+/* ۳. بخش رسانه */
+function openMedia(type) {
+  document.getElementById('mediaBadge').textContent = type;
+  var content = "";
+  if (type === 'Movie') {
+    content = '<h3>🎬 سکانس منتخب فیلم (سینمایی)</h3>' +
+      '<div class="story-text" style="text-align:center">"I\'m going to make him an offer he can\'t refuse."<div style="font-family:Tahoma;font-size:12.5px;color:var(--gold);margin-top:6px">پیشنهادی بهش می‌دم که نتونه رد کنه.</div></div>' +
+      '<div style="display:flex;gap:8px;justify-content:center">' +
+      '<button class="btn-gold" onclick="speakText(\'I am going to make him an offer he cannot refuse.\')">▶ پخش دیالوگ</button>' +
+      '<button class="back-pill" onclick="addMediaWord(\'Refuse\',\'رد کردن / نپذیرفتن\',\'He could not refuse the offer.\')">+ ذخیره واژه Refuse</button></div>';
+  } else if (type === 'Podcast') {
+    content = '<h3>🎧 پادکست روزانه آکادمی</h3>' +
+      '<div class="story-text">"Consistency is the secret ingredient behind every fluent speaker. Even fifteen minutes a day creates lasting neural pathways."<div style="font-family:Tahoma;font-size:12px;color:var(--gold);margin-top:8px">استمرار، راز پنهان پشت هر فرد مسلط به زبان است. حتی ۱۵ دقیقه در روز مسیرهای عصبی ماندگار می‌سازد.</div></div>' +
+      '<div style="display:flex;gap:8px;justify-content:center">' +
+      '<button class="btn-gold" onclick="speakText(\'Consistency is the secret ingredient behind every fluent speaker.\')">▶ پخش پادکست</button>' +
+      '<button class="back-pill" onclick="addMediaWord(\'Consistency\',\'استمرار و پیوستگی\',\'Consistency is the key to fluency.\')">+ ذخیره Consistency</button></div>';
+  } else {
+    content = '<h3>📺 اخبار و رادیو زنده (BBC / VOA Style)</h3>' +
+      '<div class="story-text">"Scientists have discovered a remarkable way to boost memory retention during sleep using gentle acoustic cues."<div style="font-family:Tahoma;font-size:12px;color:var(--gold);margin-top:8px">دانشمندان روش قابل‌توجهی برای تقویت ماندگاری حافظه هنگام خواب کشف کرده‌اند.</div></div>' +
+      '<div style="display:flex;gap:8px;justify-content:center">' +
+      '<button class="btn-gold" onclick="speakText(\'Scientists have discovered a remarkable way to boost memory retention.\')">▶ پخش خبر</button>' +
+      '<button class="back-pill" onclick="addMediaWord(\'Remarkable\',\'قابل توجه / شگفت‌انگیز\',\'She made remarkable progress.\')">+ ذخیره Remarkable</button></div>';
+  }
+  document.getElementById('mediaBody').innerHTML = content;
+  show('mediaView');
+}
+
+function addMediaWord(en, fa, ex) {
+  selectedWord = { en: en, fa: fa, ex: ex };
+  saveWordToBox();
+}
+
+/* ۴. ابزارهای صفحه فلش‌ها و تمرین‌ها */
+function openTool(tool) {
+  var body = document.getElementById('toolBody');
+  var badge = document.getElementById('toolBadge');
+
+  if (tool === 'smart') {
+    badge.textContent = "فلش هوشمند";
+    flashIdx = 0;
+    flashFlipped = false;
+    renderSmartFlash();
+  } else if (tool === 'quiz') {
+    badge.textContent = "فلش ۴ گزینه‌ای";
+    quizIdx = 0;
+    quizScore = 0;
+    renderQuiz();
+  } else if (tool === 'journey') {
+    badge.textContent = "Word Journey";
+    var h = '<div class="panel-card"><h3>⏱ سفر واژه‌های ذخیره شده (' + vocabBank.length + ')</h3>';
+    vocabBank.forEach(function(w, i) {
+      h += '<div class="step-item" onclick="speakText(\'' + w.en + '\')"><div class="step-num">' + (i + 1) + '</div><div style="flex:1"><strong style="color:var(--gold-bright)">' + w.en + '</strong><div style="font-size:11.5px;color:var(--mut)">' + w.fa + '</div></div><span>🔊</span></div>';
+    });
+    h += '</div>';
+    body.innerHTML = h;
+  } else if (tool === 'family') {
+    badge.textContent = "Word Family";
+    body.innerHTML = '<div class="panel-card"><h3>🌳 خانواده کلمات (Create)</h3>' +
+      '<div class="step-item" onclick="speakText(\'Create\')"><div><strong style="color:var(--gold-bright)">Create (فعل)</strong> — خلق کردن / ساختن</div></div>' +
+      '<div class="step-item" onclick="speakText(\'Creation\')"><div><strong style="color:var(--gold-bright)">Creation (اسم)</strong> — آفرینش / اثر</div></div>' +
+      '<div class="step-item" onclick="speakText(\'Creative\')"><div><strong style="color:var(--gold-bright)">Creative (صفت)</strong> — خلاق</div></div>' +
+      '<div class="step-item" onclick="speakText(\'Creatively\')"><div><strong style="color:var(--gold-bright)">Creatively (قید)</strong> — به طور خلاقانه</div></div></div>';
+  } else if (tool === 'slang') {
+    badge.textContent = "Slang Lab";
+    body.innerHTML = '<div class="panel-card"><h3>💬 اصطلاحات روزمره (Slang)</h3>' +
+      '<div class="step-item" onclick="speakText(\'Piece of cake\')"><div><strong style="color:var(--gold-bright)">Piece of cake</strong><div style="font-size:11.5px;color:var(--mut)">مثل آب خوردن (بسیار آسان)</div></div><span>🔊</span></div>' +
+      '<div class="step-item" onclick="speakText(\'Hit the nail on the head\')"><div><strong style="color:var(--gold-bright)">Hit the nail on the head</strong><div style="font-size:11.5px;color:var(--mut)">دقیقاً زدن به هدف / حرف درست را زدن</div></div><span>🔊</span></div>' +
+      '<div class="step-item" onclick="speakText(\'Call it a day\')"><div><strong style="color:var(--gold-bright)">Call it a day</strong><div style="font-size:11.5px;color:var(--mut)">کار امروز را تمام کردن</div></div><span>🔊</span></div></div>';
+  } else if (tool === 'sentence') {
+    badge.textContent = "Sentence Lab";
+    body.innerHTML = '<div class="panel-card"><h3>✏️ تمرین جمله‌سازی</h3>' +
+      '<p style="font-size:12px;color:var(--mut);margin-bottom:8px">با واژه <strong style="color:var(--gold-bright)">Breakthrough</strong> یک جمله انگلیسی بنویسید:</p>' +
+      '<input class="inp" id="sentInp" dir="ltr" placeholder="Example: This app is a breakthrough...">' +
+      '<button class="btn-gold" onclick="checkSentence()">بررسی جمله توسط استاد</button>' +
+      '<div id="sentRes" style="margin-top:10px;font-size:12px"></div></div>';
+  } else if (tool === 'speak') {
+    badge.textContent = "Speaking";
+    body.innerHTML = '<div class="panel-card" style="text-align:center"><h3>🎙 تمرین گفتار و تلفظ</h3>' +
+      '<p style="font-size:12px;color:var(--mut);margin-bottom:10px">جمله زیر را با صدای بلند تکرار کنید:</p>' +
+      '<div class="story-text" style="text-align:center">"I am speaking English with confidence and clarity."</div>' +
+      '<button class="btn-gold" onclick="speakText(\'I am speaking English with confidence and clarity.\')">🔊 شنیدن تلفظ استاندارد</button></div>';
+  } else if (tool === 'trans' || tool === 'reader' || tool === 'pdf') {
+    badge.textContent = tool === 'pdf' ? "استودیوی PDF" : "Smart Reader";
+    body.innerHTML = '<div class="panel-card"><h3>📄 متن انگلیسی خود را وارد کنید</h3>' +
+      '<textarea class="inp" id="txtArea" rows="4" dir="ltr" placeholder="Paste any English text here...">Success is the sum of small efforts repeated day in and day out.</textarea>' +
+      '<div style="display:flex;gap:8px">' +
+      '<button class="btn-gold" onclick="analyzeText()">تحلیل و تلفظ متن</button>' +
+      '<button class="back-pill" onclick="window.print()">🖨 خروجی PDF / چاپ</button></div>' +
+      '<div id="txtOut" style="margin-top:12px;font-size:12.5px;line-height:1.8"></div></div>';
+  }
+
+  show('toolView');
+}
+
+function renderSmartFlash() {
+  var w = vocabBank[flashIdx % vocabBank.length];
+  var html = '<div class="flash-box" onclick="flipSmartFlash()">' +
+    '<div style="font-size:10.5px;color:var(--mut);margin-bottom:8px">کارت ' + ((flashIdx % vocabBank.length) + 1) + ' از ' + vocabBank.length + ' (برای مشاهده معنی لمس کنید)</div>' +
+    '<div class="flash-en">' + w.en + '</div>' +
+    (flashFlipped ? '<div class="flash-fa">' + w.fa + '</div><div style="font-size:12px;color:#c2ceeb;margin-top:6px;direction:ltr">' + w.ex + '</div>' : '<div style="font-size:12px;color:var(--gold)">؟ ؟ ؟</div>') +
+  '</div>' +
+  '<div style="display:flex;gap:8px;justify-content:center">' +
+    '<button class="back-pill" onclick="speakText(\'' + w.en + '\')">🔊 تلفظ</button>' +
+    '<button class="btn-gold" onclick="nextSmartFlash()">کارت بعدی ◀</button>' +
+  '</div>';
+  document.getElementById('toolBody').innerHTML = html;
+}
+function flipSmartFlash() { flashFlipped = !flashFlipped; renderSmartFlash(); }
+function nextSmartFlash() { flashIdx++; flashFlipped = false; renderSmartFlash(); }
+
+function renderQuiz() {
+  var w = vocabBank[quizIdx % vocabBank.length];
+  var options = [w.fa];
+  vocabBank.forEach(function(item) {
+    if (item.fa !== w.fa && options.length < 4) options.push(item.fa);
+  });
+  options.sort(function(){ return Math.random() - 0.5; });
+
+  var html = '<div class="panel-card"><h3>🔢 سؤال ' + (quizIdx + 1) + ' (امتیاز: ' + quizScore + ')</h3>' +
+    '<div style="text-align:center;margin:12px 0"><strong style="font-family:Georgia,serif;font-size:24px;color:var(--gold-bright)">' + w.en + '</strong></div>';
+  options.forEach(function(opt) {
+    html += '<button class="quiz-opt" onclick="answerQuiz(this,\'' + opt.replace(/'/g, "") + '\',\'' + w.fa.replace(/'/g, "") + '\')">' + opt + '</button>';
+  });
+  html += '</div>';
+  document.getElementById('toolBody').innerHTML = html;
+}
+
+function answerQuiz(btn, chosen, right) {
+  if (chosen === right) {
+    btn.classList.add('correct');
+    quizScore += 10;
+    showToast("🎉 آفرین! پاسخ کاملاً درست بود");
+  } else {
+    btn.classList.add('wrong');
+    showToast("❌ پاسخ درست: " + right);
+  }
+  setTimeout(function() {
+    quizIdx++;
+    renderQuiz();
+  }, 1100);
+}
+
+function checkSentence() {
+  var val = document.getElementById('sentInp').value.trim();
+  var res = document.getElementById('sentRes');
+  if (!val) { res.innerHTML = '<span style="color:var(--err)">لطفاً ابتدا یک جمله بنویسید.</span>'; return; }
+  if (val.toLowerCase().indexOf('breakthrough') !== -1) {
+    res.innerHTML = '<span style="color:var(--ok)">✓ عالی! ساختار جمله و کاربرد واژه کاملاً صحیح است.</span>';
+  } else {
+    res.innerHTML = '<span style="color:var(--gold)">💡 جمله خوبی است، اما حتماً کلمه Breakthrough را در آن به کار ببرید.</span>';
+  }
+}
+
+function analyzeText() {
+  var txt = document.getElementById('txtArea').value.trim();
+  if (!txt) return;
+  var words = txt.split(/\s+/).length;
+  document.getElementById('txtOut').innerHTML = '<div style="color:var(--ok)">✓ تعداد کلمات متن: ' + words + ' واژه</div>' +
+    '<div style="color:var(--gold-bright);margin-top:4px">تلفظ صوتی متن آغاز شد...</div>';
+  speakText(txt);
+}
+
+var tt;
+function showToast(msg) {
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('on');
+  clearTimeout(tt);
+  tt = setTimeout(function() { el.classList.remove('on'); }, 1800);
+}
+</script>
+</body>
+</html>
