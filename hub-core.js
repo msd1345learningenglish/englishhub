@@ -1,7 +1,7 @@
 /* HUBCORE v1 — shared by all five apps (same origin). Voice layer, dictionary audio cache, backup/restore, self-test, PDF studio launcher. */
 (function(){
 if(window.__HUBCORE)return;
-var VER='1.4',LS=null;try{LS=window.localStorage}catch(e){}
+var VER='1.5',LS=null;try{LS=window.localStorage}catch(e){}
 function lg(k){try{return LS.getItem(k)}catch(e){return null}}
 function ls(k,v){try{LS.setItem(k,v);return true}catch(e){return false}}
 
@@ -246,23 +246,35 @@ try{if(window.top===window){
 var CK='wfhub_click_v1',AC=null,lastT=0;
 function clickMode(){var m=lg(CK);return (m==='off'||m==='med'||m==='soft')?m:'soft'}
 function setClickMode(m){ls(CK,m)}
+function playTick(vol){
+ var t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();
+ o.type='sine';o.frequency.setValueAtTime(1900,t);o.frequency.exponentialRampToValueAtTime(1150,t+0.03);
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.004);g.gain.exponentialRampToValueAtTime(0.0001,t+0.045);
+ o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+0.05)}
 function tick(force){
  try{var m=clickMode();if(m==='off'&&!force)return;var vol=m==='med'?0.09:0.04;
-  var now=Date.now();if(now-lastT<35)return;lastT=now;
+  var now=Date.now(),T=window;try{T=window.top||window}catch(e){}
+  var last=0;try{last=T.__wfTickT||0}catch(e){}
+  if(now-last<35)return;try{T.__wfTickT=now}catch(e){}lastT=now;
   var AX=window.AudioContext||window.webkitAudioContext;if(!AX)return;
-  if(!AC)AC=new AX();if(AC.state==='suspended')AC.resume();
-  var t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();
-  o.type='sine';o.frequency.setValueAtTime(1900,t);o.frequency.exponentialRampToValueAtTime(1150,t+0.03);
-  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.004);g.gain.exponentialRampToValueAtTime(0.0001,t+0.045);
-  o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+0.05);
+  if(!AC||AC.state==='closed')AC=new AX();
+  /* the browser may suspend/interrupt the audio engine (tab switch, video or speech playing, phone call): wake it on every tap */
+  if(AC.state!=='running'){var p=AC.resume();if(p&&p.then)p.then(function(){if(AC.state==='running')playTick(vol)}).catch(function(){});return}
+  playTick(vol)
  }catch(e){}
 }
-var CSEL='button,a[href],[onclick],[role=button],summary,.nav-item,.interactive-card,.p-tile,.flr,.back-pill,input[type=button],input[type=submit],select';
-var primed=false;
-function hit(e){var t=e.target;if(!t||!t.closest)return false;var c=t.closest(CSEL);if(!c)return false;if(c.disabled||c.getAttribute('aria-disabled')==='true')return false;return true}
-document.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse'&&e.button!==0)return;if(!hit(e))return;if(AC&&AC.state==='running')tick()},true);
-document.addEventListener('pointerup',function(e){if(primed)return;if(!hit(e))return;primed=true;tick()},true);
-document.addEventListener('click',function(e){if(!primed&&hit(e)){primed=true;tick()}},true);
+var CSEL='button,a[href],[onclick],[role=button],summary,.nav-item,.interactive-card,.p-tile,.flr,.fcard,.back-pill,input[type=button],input[type=submit],select';
+function hit(e){var t=e.target;if(!t||!t.closest)return false;var c=t.closest(CSEL);
+ if(!c){try{var n=t,k=0;while(n&&n.nodeType===1&&k<4){if(n.ownerDocument.defaultView.getComputedStyle(n).cursor==='pointer'){c=n;break}n=n.parentNode;k++}}catch(x){}}
+ if(!c)return false;if(c.disabled||c.getAttribute('aria-disabled')==='true')return false;return true}
+function onDown(e){if(e.pointerType==='mouse'&&e.button!==0)return;if(hit(e))tick()}
+function onUp(e){if(AC&&AC.state==='running')return;if(hit(e))tick()}
+function attach(d){try{d.addEventListener('pointerdown',onDown,true);d.addEventListener('pointerup',onUp,true);d.addEventListener('click',onUp,true)}catch(e){}}
+attach(document);try{document.__tk=1}catch(e){}
+/* taps inside story pages / flashcard windows (iframes) never reach this document: attach to them too */
+function scan(doc,depth){if(depth>4)return;try{var fs=doc.querySelectorAll('iframe');for(var i=0;i<fs.length;i++){var d=null;try{d=fs[i].contentDocument}catch(e){}if(!d||!d.documentElement)continue;if(!d.__tk){d.__tk=1;attach(d)}scan(d,depth+1)}}catch(e){}}
+setInterval(function(){scan(document,0)},1200);setTimeout(function(){scan(document,0)},300);
+document.addEventListener('visibilitychange',function(){try{if(!document.hidden&&AC&&AC.state!=='running')AC.resume()}catch(e){}});
 window.HUBCORE={ver:VER,clickMode:clickMode,setClickMode:setClickMode,tick:tick,preview:preview,isBad:isBad,resetBad:function(){try{LS.removeItem(BK)}catch(e){}},voices:function(){return ranked()},best:function(){var b=bestFor(window);return b&&b.v},choose:function(v){if(v)ls(VK,v);else try{LS.removeItem(VK)}catch(e){}},chosen:chosenName,
  say:function(text,rate){try{var u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=rate||.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}},
  openPdf:openPdf,closePdf:closePdf,backup:backup,restore:restore,saveFile:saveFile,lastBackupDays:lastBackupDays,selfTest:selfTest,persist:persist,patchWin:patchWin,rank:rank};
