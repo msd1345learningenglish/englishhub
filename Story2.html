@@ -923,7 +923,7 @@ window.__sdec=window.__sdec||function(b){if(b.charAt(0)!=='e')return __fdec(b);v
   window.__wfOpenK=openK;
   (function(){var fr=document.getElementById('storyFrame');
    function hook(){try{var d=fr.contentDocument;if(!d||!d.documentElement||d.__fcHook)return;d.__fcHook=1;
-    d.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#phOpen');if(!b)return;e.stopImmediatePropagation();e.preventDefault();openK('sf')},true)}catch(x){}}
+    d.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#phOpen,#practiceBtn,#vocabBoxBtn');if(!b)return;if(b.id!=='phOpen'&&!e.isTrusted)return;e.stopImmediatePropagation();e.preventDefault();openK('sf')},true)}catch(x){}}
    if(fr){fr.addEventListener('load',hook);setInterval(hook,1000)}})();
   function runK(k,w){
     document.getElementById('flDock').style.display='flex';
@@ -1957,7 +1957,7 @@ $('trImp').onchange=function(){var f=this.files[0];this.value='';if(!f)return;va
 var btn=document.createElement('button');btn.id='wftrBtn';btn.type='button';btn.innerHTML='🌐 Translation Lab — ترجمهٔ متن و تصویر';btn.onclick=openP;
 var anchor=$('wfsyBtn')||(IS_STORY?$('flHome'):(function(){var h=$('fcAll');return h&&(h.closest('.hrow')||h)})());
 if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(btn,anchor.nextSibling);else document.body.insertBefore(btn,document.body.firstChild);
-if(IS_STORY){var fab=document.createElement('button');fab.id='wftrFab';fab.type='button';fab.textContent='🌐';fab.title='ترجمه';fab.onclick=openP;document.body.appendChild(fab)}
+/* floating translation globe removed */
 window.WFTR={add:function(it){ARC.push(it);return saveArc()},open:openP,parse:parseOut,prompt:prompt,list:function(){return ARC},ready:READY};
 })();
 

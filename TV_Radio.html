@@ -338,7 +338,7 @@ body.mvdk #ovwrap,body.mvdk #plwrap,body.mvdk #ygov{top:var(--dkh)!important}
 #mvDock button{position:static!important;width:38px;height:38px;min-width:0;padding:0;border-radius:50%;border:1.3px solid rgba(233,201,140,.75);background:linear-gradient(160deg,#1c2a63,#0a1230);color:#f0d7ac;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:1}
 #mvDock button svg{width:20px;height:20px}#mvDock #mkPr{background:linear-gradient(160deg,#1f5a4a,#0a2a22)}#mvDock #mkSl{background:linear-gradient(160deg,#7a1f33,#2a0c14)}#mvDock #mkSt{background:linear-gradient(160deg,#6a2a38,#2a1016)}#mvDock button:active{transform:scale(.9)}
 #chsSc{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 auto 8px;padding:5px 14px;border-radius:999px;border:1.3px solid rgba(233,201,140,.6);background:linear-gradient(160deg,#6a2a38,#2a1016);color:#f0d7ac;font:700 12px Vazirmatn,Tahoma,sans-serif}#chsSc svg{width:18px;height:18px}#chsSc[hidden]{display:none}
-</style></head><body>
+</style><style id="nobtn">#wfsrBtn,#wftrBtn{display:none!important}</style></head><body>
 
 <!-- ============ ۱ · صفحه‌ی اصلی ============ -->
 <div class="screen" id="home"><div class="wrap">
@@ -1006,7 +1006,7 @@ function chsRender(){
   const items=[['1','فلش‌کارت ۴ گزینه‌ای','همان تمرین Library Story'],['3','فلش هوشمند','معنی، تلفظ، نقش دستوری'],['4','فلش‌کارت مووی','تکرار صحنه‌ها با و بدون زیرنویس']];
   const last=lsGet('ml_fcl','');
   const wji='<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><polyline points="12 9 12 13 14.5 14.5"/><line x1="10" y1="2.5" x2="14" y2="2.5"/></svg>';
-  const all=[['wj',wji,'Word Journey','واژه‌ی امروز · سفر واژه‌ها در منابع واقعی'],['wf','🌳','Word Family','ریشه و شکل‌های کلمه · کجا دیدمش'],['pt','<svg viewBox="0 0 24 24" fill="none" stroke="#7fe3c1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4.2-1 10-10a2.1 2.1 0 0 0-3-3l-10 10z"/><path d="M13.5 7.5l3 3"/></svg>','Sentence Lab','تمرین جمله · تایپی، دست‌نویس، صدا · تصحیح با AI · پوشهٔ تاریخ شمسی'],['sl','<svg viewBox="0 0 24 24" fill="none" stroke="#ff9aa0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.500H12l-4.500 3.500V16.500H4A1.5 1.500 0 0 1 2.500 15V7A1.5 1.500 0 0 1 4 5.500z"/><path d="M12 8.500v3.500M12 14.200v.1"/></svg>','Slang Lab','اسلنگ، اصطلاح و فحش · بدون سانسور · آرشیو شما']].concat(items.map(i=>[i[0],fa(i[0]),i[1],i[2]]));
+  const all=[['wj',wji,'Word Journey','واژه‌ی امروز · سفر واژه‌ها در منابع واقعی'],['wf','🌳','Word Family','ریشه و شکل‌های کلمه · کجا دیدمش'],['pt','<svg viewBox="0 0 24 24" fill="none" stroke="#7fe3c1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4.2-1 10-10a2.1 2.1 0 0 0-3-3l-10 10z"/><path d="M13.5 7.5l3 3"/></svg>','Sentence Lab','تمرین جمله · تایپی، دست‌نویس، صدا · تصحیح با AI · پوشهٔ تاریخ شمسی'],['sl','<svg viewBox="0 0 24 24" fill="none" stroke="#ff9aa0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.500H12l-4.500 3.500V16.500H4A1.5 1.500 0 0 1 2.500 15V7A1.5 1.500 0 0 1 4 5.500z"/><path d="M12 8.500v3.500M12 14.200v.1"/></svg>','Slang Lab','اسلنگ، اصطلاح و فحش · بدون سانسور · آرشیو شما']].concat(items.map(i=>[i[0],fa(i[0]),i[1],i[2]])).concat([['sr','📰','Smart Reader','متن، ترجمهٔ کلمه‌به‌کلمه + پاراگرافی'],['tr','🌐','Translation Lab','ترجمهٔ متن و تصویر']]);
   $('chsList').innerHTML=all.map(i=>'<button class="fcard'+(i[0]===last?' on':'')+'" data-k="'+i[0]+'"><div class="ic">'+i[1]+'</div><div class="tx"><b'+(i[0]==='wj'||i[0]==='wf'||i[0]==='pt'||i[0]==='sl'?' dir="ltr" style="justify-content:flex-end"':'')+'>'+i[2]+'</b><span>'+i[3]+'</span></div></button>').join('');
 }
 function chsOpen(){
@@ -1018,7 +1018,7 @@ $('chsBack').onclick=()=>{$('chs').hidden=true};
 $('chs').onclick=e=>{
     const b=e.target.closest('[data-k]');if(!b)return;$('chs').hidden=true;
   const k=b.dataset.k;lsSet('ml_last',cur);lsSet('ml_fcl',k);
-  if(k==='wj')openWJ(byId(cur));else if(k==='wf')openWF(byId(cur));else if(k==='pt')$('prxb').onclick();else if(k==='sl')openSL();else if(k==='1')openFC1();else if(k==='2')openFC2();else if(k==='3')openFC3();else openFC4();
+  if(k==='wj')openWJ(byId(cur));else if(k==='wf')openWF(byId(cur));else if(k==='pt')$('prxb').onclick();else if(k==='sl')openSL();else if(k==='sr'){var _b=$('wfsrBtn');_b&&_b.click()}else if(k==='tr'){var _t=$('wftrBtn');_t&&_t.click()}else if(k==='1')openFC1();else if(k==='2')openFC2();else if(k==='3')openFC3();else openFC4();
 };
 
 /* ---------- ویرایش کلمه (در همه‌ی فلش‌کارت‌ها و همه‌ی فیلم‌ها) ---------- */
@@ -1782,7 +1782,7 @@ $('trImp').onchange=function(){var f=this.files[0];this.value='';if(!f)return;va
 var btn=document.createElement('button');btn.id='wftrBtn';btn.type='button';btn.innerHTML='🌐 Translation Lab — ترجمهٔ متن و تصویر';btn.onclick=openP;
 var anchor=$('wfsyBtn')||(IS_STORY?$('flHome'):(function(){var h=$('fcAll');return h&&(h.closest('.hrow')||h)})());
 if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(btn,anchor.nextSibling);else document.body.insertBefore(btn,document.body.firstChild);
-if(IS_STORY){var fab=document.createElement('button');fab.id='wftrFab';fab.type='button';fab.textContent='🌐';fab.title='ترجمه';fab.onclick=openP;document.body.appendChild(fab)}
+/* floating translation globe removed */
 window.WFTR={add:function(it){ARC.push(it);return saveArc()},open:openP,parse:parseOut,prompt:prompt,list:function(){return ARC},ready:READY};
 })();
 
