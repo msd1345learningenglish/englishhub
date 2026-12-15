@@ -124,7 +124,7 @@
   }
   #drawerList{ display:flex; flex-direction:column; gap:10px; }
 </style>
-</head>
+<style id="nobtn">#wfsrBtn,#wftrBtn{display:none!important}</style></head>
 <body>
 
 <div id="libraryView">
@@ -903,7 +903,7 @@ window.__sdec=window.__sdec||function(b){if(b.charAt(0)!=='e')return __fdec(b);v
     if(!keep){var se=stEl();FLCTX={w:w,y:se?se.scrollTop:0}}
     if(!document.getElementById('plf')){var _l=document.createElement('link');_l.id='plf';_l.rel='stylesheet';_l.href='https://fonts.googleapis.com/css2?family=Playfair+Display:wght@800&display=swap';document.head.appendChild(_l)}
     FLW=w;document.getElementById('flTitle').textContent=w;if(!keep){recPush(w)}document.getElementById('flSug').innerHTML='';recDraw();
-    var rows=[['<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#f0c46a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><polyline points="12 9 12 13 14.5 14.5"/><line x1="10" y1="2.5" x2="14" y2="2.5"/></svg>','Word Journey','واژه‌ی امروز · سفر واژه‌ها در منابع واقعی','wj',''],['🌳','Word Family','ریشه و شکل‌های کلمه · کجا خواندم','wf','gold'],['۱','فلش‌کارت ۴ گزینه‌ای','همان تمرین Library Story','pr',''],['۲','فلش هوشمند','معنی، تلفظ، نقش دستوری','sf',''],['۳','فلش‌کارت تکرار','تکرار جمله‌ها با و بدون ترجمه، هر بار سخت‌تر','mf',''],['✍','تمرین جمله (Sentence Lab)','جمله بساز، با هوش مصنوعی تصحیح کن، آرشیو و پرینت','pt','']];
+    var rows=[['<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#f0c46a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><polyline points="12 9 12 13 14.5 14.5"/><line x1="10" y1="2.5" x2="14" y2="2.5"/></svg>','Word Journey','واژه‌ی امروز · سفر واژه‌ها در منابع واقعی','wj',''],['🌳','Word Family','ریشه و شکل‌های کلمه · کجا خواندم','wf','gold'],['۱','فلش‌کارت ۴ گزینه‌ای','همان تمرین Library Story','pr',''],['۲','فلش هوشمند','معنی، تلفظ، نقش دستوری','sf',''],['۳','فلش‌کارت تکرار','تکرار جمله‌ها با و بدون ترجمه، هر بار سخت‌تر','mf',''],['✍','تمرین جمله (Sentence Lab)','جمله بساز، با هوش مصنوعی تصحیح کن، آرشیو و پرینت','pt',''],['📰','Smart Reader','متن، ترجمهٔ کلمه‌به‌کلمه + پاراگرافی','sr',''],['🌐','Translation Lab','ترجمهٔ متن و تصویر','tr','']];
     document.getElementById('flRows').innerHTML=rows.map(function(r){return '<button type="button" class="flr '+(r[4]==='off'?'off':(r[3]===LASTK?'gold':''))+'" data-k="'+r[3]+'"><span class="e">'+r[0]+'</span><span class="t">'+r[1]+'<small>'+r[2]+'</small></span></button>'}).join('');
     document.getElementById('flBk').classList.add('open');
   }
@@ -911,7 +911,7 @@ window.__sdec=window.__sdec||function(b){if(b.charAt(0)!=='e')return __fdec(b);v
   document.getElementById('flX').addEventListener('click',flClose);
   document.getElementById('flBk').addEventListener('click',function(e){if(e.target===this)flClose()});
   document.getElementById('flRows').addEventListener('click',function(e){
-    var b=e.target.closest('.flr');if(!b)return;var k=b.getAttribute('data-k');if(k==='off')return;openK(k,FLW||defW())});
+    var b=e.target.closest('.flr');if(!b)return;var k=b.getAttribute('data-k');if(k==='off')return;if(k==='sr'||k==='tr'){flClose();var _x=document.getElementById(k==='sr'?'wfsrBtn':'wftrBtn');if(_x)_x.click();return}openK(k,FLW||defW())});
   var LDT=0;function ldOff(){clearInterval(LDT);var c=document.getElementById('ldCv');if(c)c.classList.remove('on')}
   function ldOn(waitFn){var c=document.getElementById('ldCv');if(!c){c=document.createElement('div');c.id='ldCv';c.innerHTML='<i></i><span>در حال باز کردن…</span>';document.body.appendChild(c)}c.classList.add('on');clearInterval(LDT);var n=0,ok=0;LDT=setInterval(function(){n++;var r=false;try{r=waitFn?waitFn():toolOpen()}catch(e){}ok=r?ok+1:0;if(ok>=1||n>300)ldOff()},50)}
   setTimeout(function(){var els=[].slice.call(document.querySelectorAll('script[type="text/plain"]')),i=0,ric=window.requestIdleCallback||function(f){setTimeout(f,60)};(function nx(){var e=els[i++];if(!e){try{WFS.resolve('a');adv()}catch(x){}try{var c=document.getElementById('ldCv');if(!c){c=document.createElement('div');c.id='ldCv';c.innerHTML='<i></i><span>در حال باز کردن…</span>';document.body.appendChild(c)}}catch(x){}try{if(!document.getElementById('plf')){var _l=document.createElement('link');_l.id='plf';_l.rel='stylesheet';_l.href='https://fonts.googleapis.com/css2?family=Playfair+Display:wght@800&display=swap';document.head.appendChild(_l)}}catch(x){}return}try{window.__fdec(e.textContent)}catch(x){}ric(nx,{timeout:500})})()},1200);
