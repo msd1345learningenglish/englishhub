@@ -2049,7 +2049,7 @@ var css='#wfsrBtn{display:flex;align-items:center;justify-content:center;gap:10p
 +'#wfsrOv{position:fixed;inset:0;z-index:2147483250;background:#0f1424;color:#eef2ff;display:none;flex-direction:column;font-family:Vazirmatn,Tahoma,system-ui,sans-serif}'
 +'#wfsrOv .hd{display:flex;gap:8px;align-items:center;padding:10px;background:#1a2036;border-bottom:1px solid #2c3556}#wfsrOv .hd b{flex:1;font-size:15px;direction:rtl}'
 +'#wfsrOv button{border:1px solid #ffd166;background:#2a2412;color:#ffe9a8;border-radius:10px;padding:8px 10px;font:700 12.5px inherit;font-family:inherit}#wfsrOv button.pri{background:#ffd166;color:#2a1d00}#wfsrOv button.on{background:#ffd166;color:#2a1d00}#wfsrOv button.tg{min-width:104px}#wfsrOv button.tg.off{background:#171c2e;color:#6f7899;border:1.5px dashed #4a5578;font-weight:500}'
-+'#wfsrOv .bd{flex:1;overflow:auto;padding:12px}#wfsrOv textarea{width:100%;box-sizing:border-box;min-height:150px;border-radius:12px;border:1px solid #3a4570;background:#0a0e1c;color:#f2f5ff;padding:10px;font-size:15px;direction:ltr;font-family:Georgia,serif}'
++'#wfsrOv .bd{flex:1;overflow:auto;padding:12px}#wfsrOv textarea{width:100%;box-sizing:border-box;min-height:150px;max-height:55vh;border-radius:12px;border:1px solid #3a4570;background:#0a0e1c;color:#f2f5ff;padding:10px;font-size:15px;direction:ltr;font-family:Georgia,serif}'
 +'#wfsrOv .tl{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;direction:rtl}#wfsrOv .st{font-size:12px;color:#9fd8b8;direction:rtl;margin:6px 0}'
 +'#wfsrOv .pg{border-bottom:1px solid #26304f;padding:12px 0}#wfsrOv .en{border:1.5px solid #3a4570;border-radius:14px;background:#0a0e1c;padding:12px 10px;box-shadow:inset 0 0 0 1px rgba(255,209,102,.08);direction:ltr;text-align:left;line-height:3.1;font-family:Georgia,serif;font-size:17px}'
 +'#wfsrOv .en{position:relative}#wfsrOv .pl{position:absolute;top:6px;right:6px;z-index:2;min-width:38px;height:38px;border-radius:50%;padding:0;font-size:18px;line-height:1}#wfsrOv .pl.on{background:#ffd166;color:#2a1d00}#wfsrOv .en{padding-top:44px}#wfsrOv .sw{display:inline-block;text-align:center;margin:0 3px 2px;vertical-align:top;cursor:pointer;line-height:1.15}#wfsrOv .sw b{display:block;font-weight:600}#wfsrOv .sw i{display:block;font-style:normal;font:11.5px Vazirmatn,Tahoma;color:#8fd0ff;direction:rtl;min-height:14px}'
@@ -2073,9 +2073,12 @@ function render(){
   var h='';paras.forEach(function(p,k){h+='<div class="pg" data-k="'+k+'"><div class="en"><button type="button" class="pl" data-k="'+k+'" title="خواندن متن">🔊</button>'+tokenize(p.t).map(function(x){return x.w?'<span class="sw'+(isIn(x.w.toLowerCase())?' mine':'')+'" data-w="'+esc(x.w.toLowerCase())+'"><b>'+esc(x.w)+'</b><i></i></span>':esc(x.t).replace(/\n/g,' ')}).join('')+'</div><div class="pt" id="pt'+k+'">… در انتظار ترجمه</div></div>'});
   $('srOut').innerHTML=h;$('srTools').style.display='flex'}
 function fillWord(w,m,bad){Array.prototype.forEach.call(ov.querySelectorAll('.sw[data-w="'+w.replace(/"/g,'')+'"]'),function(s){var i=s.querySelector('i');i.textContent=bad?'؟':m.fa;s.classList.toggle('bad',!!bad)})}
+function splitParas(raw){var out=[],buf='',prev='';String(raw).split('\n').forEach(function(l){l=l.replace(/\s+/g,' ').trim();if(!l){if(buf){out.push(buf);buf=''}prev='';return}
+ if(buf&&/[.!?…]["'”’)\]]*$/.test(prev)&&prev.length>=80){out.push(buf);buf=''}
+ buf=buf?buf+' '+l:l;prev=l});if(buf)out.push(buf);return out}
 function run(){
   var raw=$('srTa').value.replace(/\r/g,'').trim();if(!raw){st('اول متن را Paste کن.');return}
-  paras=raw.split(/\n\s*\n|\n/).map(function(s){return s.replace(/\s+/g,' ').trim()}).filter(Boolean).map(function(t){return{t:t,fa:''}});
+  paras=splitParas(raw).map(function(t){return{t:t,fa:''}});
   render();
   var ws={};paras.forEach(function(p){(p.t.match(/[A-Za-z]+(?:['’-][A-Za-z]+)*/g)||[]).forEach(function(w){ws[w.toLowerCase()]=1})});
   var list=Object.keys(ws),done=0,fails=0,q=list.slice(),n=list.length;
@@ -2087,6 +2090,8 @@ function run(){
   var pi=0;function nextP(){var k=pi++;if(k>=paras.length)return Promise.resolve();return transPara(paras[k].t).then(function(fa){paras[k].fa=fa;$('pt'+k).textContent=fa},function(e){$('pt'+k).textContent=(e&&e.message==='nokey')?'برای این موتور اول کلید API را در ⚙ کادر ترجمهٔ استوری بده؛ یا موتور را روی Google بگذار.':'ترجمهٔ این پاراگراف گرفته نشد (اینترنت یا محدودیت سرویس).'}).then(nextP)}
   nextP()}
 $('srGo').onclick=run;
+function growSr(){var t=$('srTa');if(!t)return;t.style.height='auto';t.style.height=Math.min(Math.max(t.scrollHeight+2,150),Math.round(innerHeight*.55))+'px'}
+['input','paste','focus'].forEach(function(n){$('srTa').addEventListener(n,function(){setTimeout(growSr,0)})});setInterval(function(){if(ov.style.display==='flex')growSr()},500);
 $('srClr').onclick=function(){$('srTa').value='';$('srOut').innerHTML='';$('srTools').style.display='none';st('')};
 $('srPaste').onclick=function(){try{navigator.clipboard.readText().then(function(t){$('srTa').value=t},function(){st('مرورگر اجازهٔ خواندن کلیپ‌بورد نداد؛ داخل کادر Paste کن.')})}catch(e){st('داخل کادر Paste کن.')}};
 function syncTg(){var g=!ov.classList.contains('nog'),p=!ov.classList.contains('nop');var A=$('srTg'),B=$('srTp');A.className='tg '+(g?'on':'off');A.setAttribute('aria-pressed',g);A.textContent=(g?'● ':'○ ')+'کلمه‌ها';B.className='tg '+(p?'on':'off');B.setAttribute('aria-pressed',p);B.textContent=(p?'● ':'○ ')+'ترجمهٔ پاراگراف'}
