@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#12100e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="مطالعه زبان" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2312100e'/%3E%3Ctext x='50' y='68' font-size='56' text-anchor='middle'%3E🎯%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2312100e'/%3E%3Ctext x='50' y='68' font-size='56' text-anchor='middle'%3E🎯%3C/text%3E%3C/svg%3E" />
+  <title>ردیاب مطالعه · پلتفرم زان</title>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #12100e;
+      --card: #1c1815;
+      --card-hover: #241f1b;
+      --border: #3a3026;
+      --gold: #d4af37;
+      --gold-light: #f0d77b;
+      --gold-soft: rgba(212, 175, 55, 0.14);
+      --text: #f3efe9;
+      --muted: #a69c90;
+      --success: #3fb97e;
+      --danger: #e05d5d;
+      --info: #5aa9e6;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Vazirmatn', sans-serif; }
+    body {
+      background: radial-gradient(circle at top right, #231c15 0%, var(--bg) 45%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+      line-height: 1.6;
+    }
+
+    .container { max-width: 1120px; margin: 0 auto; }
+
+    /* Live Persian Clock Banner */
+    .live-clock-bar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; padding: 12px 20px;
+      background: linear-gradient(90deg, rgba(212,175,55,0.14) 0%, rgba(28,24,21,0.95) 100%);
+      border: 1px solid rgba(212,175,55,0.45);
+      border-radius: 14px;
+      margin-bottom: 16px;
+    }
+    .clock-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .shamsi-date-badge { direction: rtl;
+      font-size: 0.95rem; font-weight: 700; color: var(--gold-light);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .live-time-badge {
+      background: #14110e; border: 1px solid var(--gold);
+      color: var(--gold-light); padding: 4px 12px; border-radius: 10px;
+      font-weight: 800; font-size: 1rem; letter-spacing: 1px; direction: ltr;
+    }
+    .session-pill {
+      font-size: 0.8rem; color: var(--muted);
+      background: rgba(255,255,255,0.04); padding: 4px 10px; border-radius: 8px;
+    }
+    .session-pill strong { color: var(--success); }
+
+    /* Header */
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 16px; padding: 20px; background: var(--card);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      margin-bottom: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    }
+    .brand h1 { font-size: 1.35rem; color: var(--gold-light); font-weight: 800; }
+    .brand p { font-size: 0.85rem; color: var(--muted); margin-top: 4px; }
+    .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn {
+      background: var(--gold-soft); color: var(--gold-light);
+      border: 1px solid var(--gold); padding: 9px 16px;
+      border-radius: 10px; cursor: pointer; font-size: 0.85rem; font-weight: 600;
+      transition: all 0.2s;
+    }
+    .btn:hover { background: var(--gold); color: #12100e; }
+    .btn-danger { background: rgba(224,93,93,0.12); color: #ff8e8e; border-color: var(--danger); }
+    .btn-danger:hover { background: var(--danger); color: #fff; }
+
+    /* Dashboard Stats */
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px; margin-bottom: 20px;
+    }
+    .stat-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px;
+      position: relative; overflow: hidden;
+    }
+    .stat-card::after {
+      content: ""; position: absolute; top: 0; right: 0; width: 4px; height: 100%;
+      background: var(--gold); opacity: 0.6;
+    }
+    .stat-card.surplus::after { background: var(--success); }
+    .stat-card.deficit::after { background: var(--danger); }
+    .stat-label { font-size: 0.8rem; color: var(--muted); }
+    .stat-value { font-size: 1.5rem; font-weight: 800; margin: 6px 0 4px; color: var(--text); }
+    .stat-sub { font-size: 0.78rem; color: var(--gold-light); }
+    .stat-sub.ok { color: var(--success); }
+    .stat-sub.warn { color: #ff8e8e; }
+
+    /* Progress Bar */
+    .progress-box {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px 20px; margin-bottom: 20px;
+    }
+    .progress-header { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 8px; }
+    .progress-track { width: 100%; height: 12px; background: #2b241d; border-radius: 99px; overflow: hidden; }
+    .progress-fill {
+      height: 100%; width: 0%; background: linear-gradient(90deg, var(--gold), var(--success));
+      transition: width 0.4s ease; border-radius: 99px;
+    }
+
+    /* Skill Breakdown */
+    .skills-bar {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px; margin-bottom: 20px;
+    }
+    .skill-pill {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 14px; text-align: center;
+    }
+    .skill-pill span { display: block; font-size: 0.78rem; color: var(--muted); }
+    .skill-pill strong { font-size: 1.05rem; color: var(--gold-light); }
+
+    /* Session History Log */
+    .log-box {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px 20px; margin-bottom: 20px;
+    }
+    .log-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px; flex-wrap: wrap; gap: 8px;
+    }
+    .log-header h2 { font-size: 1rem; color: var(--gold-light); }
+    .log-list {
+      display: flex; flex-wrap: wrap; gap: 8px; max-height: 120px; overflow-y: auto;
+    }
+    .log-chip {
+      background: #231e19; border: 1px solid var(--border);
+      padding: 5px 10px; border-radius: 8px; font-size: 0.76rem; color: var(--text);
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .log-chip .log-time { color: var(--gold-light); font-weight: 700; direction: ltr; }
+    .log-chip.today { border-color: rgba(63,185,126,0.5); background: rgba(63,185,126,0.08); }
+
+    /* Day Cards */
+    .days-grid { display: flex; flex-direction: column; gap: 14px; }
+    .day-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; transition: border-color 0.2s;
+    }
+    .day-card.today-card { border-color: var(--gold); box-shadow: 0 0 20px rgba(212,175,55,0.12); }
+    .day-card.all-done { border-color: var(--success); box-shadow: 0 0 18px rgba(63,185,126,0.12); }
+    .day-header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 12px;
+    }
+    .day-title { font-size: 1.05rem; font-weight: 700; color: var(--gold-light); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .today-tag {
+      font-size: 0.7rem; background: var(--gold); color: #12100e;
+      padding: 2px 8px; border-radius: 99px; font-weight: 800;
+    }
+    .day-date-tag { font-size: 0.76rem; color: var(--muted); font-weight: 400; }
+    .day-badge {
+      font-size: 0.75rem; padding: 3px 10px; border-radius: 99px;
+      background: #2b241d; color: var(--muted); font-weight: 600;
+    }
+    .day-badge.surplus { background: rgba(63,185,126,0.18); color: var(--success); }
+    .day-badge.deficit { background: rgba(224,93,93,0.15); color: #ff9494; }
+
+    .tasks-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+    .task-item {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 10px 12px; background: #231e19; border: 1px solid transparent;
+      border-radius: 12px; cursor: pointer; transition: all 0.2s; user-select: none;
+    }
+    .task-item:hover { background: var(--card-hover); border-color: var(--border); }
+    .task-item.checked {
+      background: rgba(63, 185, 126, 0.1); border-color: rgba(63, 185, 126, 0.45);
+    }
+    .task-item input[type="checkbox"] {
+      width: 18px; height: 18px; accent-color: var(--success); margin-top: 3px; cursor: pointer;
+    }
+    .task-info { flex: 1; }
+    .task-name { font-size: 0.88rem; font-weight: 600; color: var(--text); }
+    .task-item.checked .task-name { text-decoration: line-through; color: var(--muted); }
+    .task-meta { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+    .task-timestamp { font-size: 0.7rem; color: var(--success); margin-top: 4px; }
+
+    .extra-time-row {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+      margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border);
+      font-size: 0.8rem; color: var(--muted);
+    }
+    .extra-time-row input[type="number"] {
+      width: 72px; background: #14110e; border: 1px solid var(--border);
+      color: var(--gold-light); padding: 5px 8px; border-radius: 8px; text-align: center;
+      font-weight: 700;
+    }
+    .note-input {
+      flex: 1; min-width: 180px; background: #14110e; border: 1px solid var(--border);
+      color: var(--text); padding: 6px 10px; border-radius: 8px; font-size: 0.8rem;
+    }
+
+    @media print {
+      body { background: #fff; color: #000; padding: 0; }
+      .live-clock-bar, header, .stat-card, .progress-box, .log-box, .day-card { background: #fff; border-color: #ccc; box-shadow: none; }
+      .header-actions, .btn { display: none; }
+    }
+  
+    .nav-row{display:flex;gap:8px;flex-wrap:wrap}
+    .wk-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px 14px}
+    .wk-nav b{color:var(--gold-light);font-size:.95rem}
+    .wk-nav small{display:block;color:var(--muted);font-size:.75rem;font-weight:400}
+    .sec-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px}
+    .sec{background:#231e19;border:1px solid transparent;border-radius:10px;padding:7px 9px}
+    .sec.done{background:rgba(63,185,126,.1);border-color:rgba(63,185,126,.45)}
+    .sec-top{display:flex;flex-direction:column;align-items:flex-start;gap:0;font-size:.84rem;font-weight:600}
+    .sec-top span:last-child{font-size:.76rem;color:var(--muted);font-weight:500;direction:rtl}
+    .sec.done .sec-top span:last-child{color:var(--success)}
+    .sec-bar{height:6px;background:#14110e;border-radius:99px;margin-top:7px;overflow:hidden}
+    .sec-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--success));border-radius:99px}
+    .auto-tag{font-size:.68rem;color:var(--info);font-weight:500;margin-inline-start:6px}
+    .manual-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);font-size:.8rem;color:var(--muted)}
+    .yg{display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:.84rem}
+    .yg input{width:18px;height:18px;accent-color:var(--success)}
+    .flash-line{font-size:.76rem;color:var(--muted);margin-top:8px}
+    .flash-line b{color:var(--gold-light)}
+    .empty-note{font-size:.8rem;color:var(--muted);text-align:center;padding:6px}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="live-clock-bar">
+      <div class="clock-group">
+        <div class="shamsi-date-badge">📅 <span id="liveShamsiDate">…</span></div>
+        <div class="live-time-badge" id="liveClock">--:--:--</div>
+      </div>
+      <div class="session-pill" id="todaySessionSummary"></div>
+    </div>
+
+    <header>
+      <div class="brand">
+        <h1>🎯 ردیاب مطالعه | پلتفرم زان (EnglishHub)</h1>
+        <p>زمان هر بخش کلاس آکادمی خودکار از کلاس خوانده می‌شود؛ فقط YouGlish و مطالعهٔ آزاد را دستی ثبت کن.</p>
+      </div>
+      <div class="header-actions nav-row">
+        <button class="btn" onclick="location.href='classroom.html'">🎓 کلاس</button>
+        <button class="btn" onclick="location.href='index.html'">🏠 هاب</button>
+        <button class="btn" onclick="exportData()">💾 پشتیبان</button>
+      </div>
+    </header>
+
+    <div class="wk-nav">
+      <button class="btn" id="wkPrev">› هفتهٔ قبل</button>
+      <div style="text-align:center"><b id="wkTitle"></b><small id="wkSub"></small></div>
+      <button class="btn" id="wkNext">هفتهٔ بعد ‹</button>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">مجموع مطالعهٔ این هفته</div>
+        <div class="stat-value" id="totalMinutes">۰ دقیقه</div>
+        <div class="stat-sub" id="totalHours"></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">هدف هفتگی (۷ × ۶۰ دقیقه)</div>
+        <div class="stat-value">۴۲۰ دقیقه</div>
+        <div class="stat-sub">معادل ۷ ساعت</div>
+      </div>
+      <div class="stat-card" id="balanceCard">
+        <div class="stat-label">کسری / مازاد هفته</div>
+        <div class="stat-value" id="balanceVal"></div>
+        <div class="stat-sub" id="balanceLabel"></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">بخش‌های کامل‌شدهٔ کلاس</div>
+        <div class="stat-value" id="doneTasks"></div>
+        <div class="stat-sub" id="donePercent"></div>
+      </div>
+    </div>
+
+    <div class="progress-box">
+      <div class="progress-header"><strong>نوار پیشرفت هفتگی</strong><span id="progressText"></span></div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
+    <div class="skills-bar" id="skillsBar"></div>
+
+    <div class="log-box">
+      <div class="log-header">
+        <h2>🕒 گزارش ورود به ردیاب</h2>
+        <span style="font-size:.76rem;color:var(--muted)" id="logMeta"></span>
+      </div>
+      <div class="log-list" id="sessionLogList"></div>
+    </div>
+
+    <div class="days-grid" id="daysContainer"></div>
+  </div>
+  <script>
+  (function(){
+    var FA='۰۱۲۳۴۵۶۷۸۹';
+    function fa(n){return String(n).replace(/\d/g,function(d){return FA[d]})}
+    function $(i){return document.getElementById(i)}
+    function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+    function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+
+    /* Same section list/minutes as classroom.html (ST) — keys are the keys the class writes into acad_v1 */
+    var SEC=[
+      {k:'card',t:'فلش‌کارت',m:8},
+      {k:'book',t:'استوری',m:12},
+      {k:'head',t:'پادکست',m:12},
+      {k:'film',t:'مووی',m:10},
+      {k:'news',t:'اخبار و رادیو',m:10},
+      {k:'mic',t:'اسپیکینگ',m:8}
+    ];
+    var DAY_TARGET=60, WEEK_TARGET=420, YG_MIN=15;
+    var WD=['یک‌شنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنج‌شنبه','جمعه','شنبه']; /* by JS getDay() 0..6 */
+
+    function dkey(d){d=d||new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+    function addDays(d,n){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate()+n,12);return x}
+    function weekStart(d){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate(),12);return addDays(x,-((x.getDay()+1)%7))} /* Saturday */
+    function shamsi(d,o){return new Intl.DateTimeFormat('fa-IR-u-ca-persian',o).format(d)}
+    function shortSh(d){return shamsi(d,{month:'long',day:'numeric'})}
+
+    /* ---- class data (read-only): acad_v1.days[date][section] = seconds ---- */
+    function classDays(){var o=null;try{o=JSON.parse(lsGet('acad_v1')||'null')}catch(e){}return(o&&o.days)||{}}
+    function flashStats(){try{return JSON.parse(lsGet('acad_stats_v1')||'{}')}catch(e){return{}}}
+
+    /* ---- tracker's own manual data, keyed by date ---- */
+    var KEY='zan_englishhub_tracker_v3',st;
+    function load(){try{st=JSON.parse(lsGet(KEY)||'null')}catch(e){st=null}
+      if(!st)st={}; st.yg=st.yg||{}; st.extra=st.extra||{}; st.notes=st.notes||{}; st.logs=st.logs||[]}
+    function save(){lsSet(KEY,JSON.stringify(st))}
+    load();
+
+    var weekOff=0; /* 0 = this week, -1 = last week … */
+    function curWeek(){var s=weekStart(new Date());return addDays(s,weekOff*7)}
+
+    function recordEntry(){
+      var n=new Date(),sd=shamsi(n,{year:'numeric',month:'2-digit',day:'2-digit'});
+      st.logs.unshift({date:sd,weekday:shamsi(n,{weekday:'long'}),time:n.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false})});
+      if(st.logs.length>40)st.logs=st.logs.slice(0,40);save()}
+
+    function updateClock(){var n=new Date();
+      $('liveShamsiDate').textContent=shamsi(n,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+      $('liveClock').textContent=n.toLocaleTimeString('en-GB',{hour12:false})}
+
+    function renderLogs(){
+      var n=new Date(),sd=shamsi(n,{year:'numeric',month:'2-digit',day:'2-digit'}),logs=st.logs||[],
+          td=logs.filter(function(l){return l.date===sd});
+      $('todaySessionSummary').innerHTML='ورود امروز: <strong>'+fa(td.length)+' نوبت</strong>';
+      if(td.length)$('logMeta').textContent='شروع امروز: '+td[td.length-1].time+' | آخرین ورود: '+td[0].time;
+      $('sessionLogList').innerHTML=logs.map(function(l,i){
+        return '<div class="log-chip '+(l.date===sd?'today':'')+'"><span>'+l.weekday+' '+l.date+'</span><span class="log-time">'+l.time+'</span>'+(i===0?'<span style="color:var(--success);font-size:.7rem">(اکنون)</span>':'')+'</div>'}).join('')}
+
+    function secMin(days,dk,k){var d=days[dk];return d&&d[k]?d[k]/60:0}
+
+    function render(){
+      var days=classDays(),fl=flashStats(),ws=curWeek(),todayK=dkey(),
+          tot=0,done=0,per={yg:0,extra:0};SEC.forEach(function(s){per[s.k]=0});
+      var cards=[];
+      for(var i=0;i<7;i++){
+        var d=addDays(ws,i),dk=dkey(d),isToday=dk===todayK,dm=0,dd=0,rows='';
+        SEC.forEach(function(s){
+          var mn=secMin(days,dk,s.k),ok=mn>=s.m-1e-9;
+          per[s.k]+=mn;dm+=mn;if(ok)dd++;
+          var pct=Math.min(100,Math.round(mn/s.m*100));
+          rows+='<div class="sec '+(ok?'done':'')+'"><div class="sec-top"><span>'+(ok?'✓ ':'')+s.t+'</span><span>'+fa(Math.floor(mn))+' از '+fa(s.m)+' دقیقه</span></div><div class="sec-bar"><i style="width:'+pct+'%"></i></div></div>'});
+        done+=dd;
+        var yg=st.yg[dk]?YG_MIN:0,ex=st.extra[dk]||0;
+        per.yg+=yg;per.extra+=ex;dm+=yg+ex;tot+=dm;
+        var rm=Math.round(dm),diff=rm-DAY_TARGET,cls=diff>=0?'surplus':'deficit',
+            badge=diff>=0?fa(rm)+' دقیقه (مازاد: +'+fa(diff)+')':fa(rm)+' دقیقه (کسری: '+fa(Math.abs(diff))+')';
+        var f=fl[dk],fline=(f&&(f.ok||f.no))?'<div class="flash-line">فلش‌کارت این روز: <b>'+fa(f.ok||0)+'</b> درست · <b>'+fa(f.no||0)+'</b> نادرست</div>':'';
+        var future=dk>todayK;
+        cards.push('<div class="day-card '+(isToday?'today-card ':'')+(dd===SEC.length?'all-done':'')+'">'+
+          '<div class="day-header"><div class="day-title">'+WD[d.getDay()]+' <span class="day-date-tag">'+shortSh(d)+'</span>'+(isToday?'<span class="today-tag">امروز</span>':'')+'<span class="auto-tag">کلاس: خودکار</span></div>'+
+          '<div class="day-badge '+(future?'':cls)+'">'+(future?'—':badge)+'</div></div>'+
+          '<div class="sec-list">'+rows+'</div>'+fline+
+          '<div class="manual-row"><label class="yg"><input type="checkbox" data-yg="'+dk+'" '+(st.yg[dk]?'checked':'')+'> YouGlish + تثبیت ('+fa(YG_MIN)+' دقیقه)</label>'+
+          '<label>مطالعهٔ آزاد (دقیقه): <input type="number" min="0" data-ex="'+dk+'" value="'+ex+'" style="width:72px;background:#14110e;border:1px solid var(--border);color:var(--gold-light);padding:5px 8px;border-radius:8px;text-align:center;font-weight:700"></label>'+
+          '<input class="note-input" type="text" data-nt="'+dk+'" placeholder="یادداشت کوتاه یا ۳ عبارت کلیدی امروز…" value="'+(st.notes[dk]||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')+'"></div></div>')}
+      $('daysContainer').innerHTML=cards.join('');
+
+      var rt=Math.round(tot),diff=rt-WEEK_TARGET,pct=Math.min(100,Math.round(rt/WEEK_TARGET*100));
+      $('totalMinutes').textContent=fa(rt)+' دقیقه';
+      $('totalHours').textContent='معادل '+fa((rt/60).toFixed(1))+' ساعت';
+      $('doneTasks').textContent=fa(done)+' از '+fa(SEC.length*7);
+      $('donePercent').textContent=fa(Math.round(done/(SEC.length*7)*100))+'٪ از برنامهٔ کلاس';
+      $('progressFill').style.width=pct+'%';
+      $('progressText').textContent=fa(pct)+'٪ تکمیل هدف هفتگی';
+      var bc=$('balanceCard'),bl=$('balanceLabel');
+      if(diff>=0){bc.className='stat-card surplus';$('balanceVal').textContent='+'+fa(diff)+' دقیقه';bl.textContent=diff===0?'دقیقاً روی هدف!':'مازاد نسبت به هدف 🎉';bl.className='stat-sub ok'}
+      else{bc.className='stat-card deficit';$('balanceVal').textContent=fa(Math.abs(diff))+' دقیقه';bl.textContent='کسری نسبت به هدف هفته';bl.className='stat-sub warn'}
+      $('skillsBar').innerHTML=SEC.map(function(s){return '<div class="skill-pill"><span>'+s.t+'</span><strong>'+fa(Math.round(per[s.k]))+' دقیقه</strong></div>'}).join('')+
+        '<div class="skill-pill"><span>🔍 YouGlish</span><strong>'+fa(per.yg)+' دقیقه</strong></div><div class="skill-pill"><span>📖 مطالعهٔ آزاد</span><strong>'+fa(per.extra)+' دقیقه</strong></div>';
+      var we=addDays(ws,6);
+      $('wkTitle').textContent=weekOff===0?'این هفته':(weekOff===-1?'هفتهٔ قبل':fa(Math.abs(weekOff))+' هفته '+(weekOff<0?'قبل':'بعد'));
+      $('wkSub').textContent=shortSh(ws)+' تا '+shortSh(we);
+      $('wkNext').disabled=weekOff>=0;$('wkNext').style.opacity=weekOff>=0?.35:1;
+    }
+
+    $('wkPrev').onclick=function(){weekOff--;render()};
+    $('wkNext').onclick=function(){if(weekOff<0){weekOff++;render()}};
+    $('daysContainer').addEventListener('change',function(e){var t=e.target;
+      if(t.dataset.yg){if(t.checked)st.yg[t.dataset.yg]=1;else delete st.yg[t.dataset.yg];save();render()}
+      else if(t.dataset.ex){st.extra[t.dataset.ex]=Math.max(0,parseInt(t.value)||0);save();render()}});
+    $('daysContainer').addEventListener('input',function(e){var t=e.target;if(t.dataset.nt){st.notes[t.dataset.nt]=t.value;save()}});
+
+    window.exportData=function(){
+      var data={tracker:st,classDays:classDays(),exported:new Date().toISOString()};
+      var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='zan-study-backup-v3.json';a.click()};
+
+    /* live refresh: when the class (another tab/page) writes acad_v1, or the tab becomes visible again */
+    window.addEventListener('storage',function(e){if(e.key==='acad_v1'||e.key==='acad_stats_v1')render()});
+    document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){load();render()}});
+    setInterval(function(){var a=document.activeElement;if(a&&a.tagName==='INPUT'&&a.type!=='checkbox')return;render()},20000);
+
+    recordEntry();updateClock();setInterval(updateClock,1000);renderLogs();render();
+  })();
+  </script>
+</body>
+</html>
