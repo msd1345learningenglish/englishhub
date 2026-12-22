@@ -692,7 +692,7 @@ window.addEventListener('storage',function(e){if(e.key!=='wfhub_lastw'||!e.newVa
 /* --- speech --- */
 function sp(w){if(muted||!('speechSynthesis' in window))return;try{speechSynthesis.cancel()}catch(e){}try{utter(w,'en-US',pickVoice('en'),function(){})}catch(e){}}
 /* --- practice (native flashcards from the class box) --- */
-var P={deck:[],i:0,flip:false,ok:0,no:0,again:{},tot:0};
+var P={deck:[],i:0,flip:false,ok:0,no:0,again:{},tot:0,seen:{}};
 function cbpEl(){return $('cbp')}
 function cbpHide(){var e=cbpEl();if(e){e.classList.remove('on');e.innerHTML=''}}
 function buildDeck(all){var n=Date.now(),a=bkeys().map(function(k){return BOX.items[k]}),d=a.filter(function(x){return x.due<=n});if(!d.length&&all)d=a.slice();
@@ -703,8 +703,8 @@ function cbpReady(){var e=cbpEl();if(!e)return;var due=dueList().length,tot=boxC
   '<div class="btns"><button class="gold" id="cbpGo">'+(due?'شروع مرور':'مرور اضافه')+'</button><button id="cbpAll">فلش‌کارت‌های همهٔ کلمه‌ها</button></div></div>';
  $('cbpGo').onclick=function(){cbpStart(!due)};$('cbpAll').onclick=cbpOld}
 function cbpOld(){M.cls=false;cbpHide();loadFrame()}
-function cbpStart(all){P.deck=buildDeck(all);P.i=0;P.ok=0;P.no=0;P.again={};P.tot=P.deck.length;if(!P.deck.length){cbpReady();return}cbpEl().classList.add('on');cbpCard()}
-function cbpCard(){var e=cbpEl(),w=P.deck[P.i];if(w==null)return cbpDone();var it=BOX.items[w];if(!it){P.i++;return cbpCard()}P.flip=false;
+function cbpStart(all){P.seen={};P.deck=buildDeck(all);P.i=0;P.ok=0;P.no=0;P.again={};P.tot=P.deck.length;if(!P.deck.length){cbpReady();return}cbpEl().classList.add('on');cbpCard()}
+function cbpCard(){var e=cbpEl(),w=P.deck[P.i];if(w==null)return cbpDone();var it=BOX.items[w];if(!it){P.i++;return cbpCard()}P.flip=false;P.seen[w]=1;
  var pc=Math.min(100,Math.round(P.i/Math.max(1,P.deck.length)*100));
  e.innerHTML='<div class="pg"><span>'+fa(Math.min(P.i+1,P.deck.length))+' / '+fa(P.deck.length)+'</span><i><s style="width:'+pc+'%"></s></i><button class="spk" id="cbpSp" title="تلفظ" style="width:32px;height:32px;font-size:15px">🔊</button></div>'+
   '<div class="cd" id="cbpCd"><div class="w">'+esc2(it.w)+'</div><div class="hint">ضربه بزن تا معنی را ببینی</div></div>';
@@ -717,9 +717,19 @@ function cbpBack(it){var c=$('cbpCd');
   '<span class="src">'+esc2(it.src||STL[it.st]||'کلاس')+'</span>';
  var a=document.createElement('div');a.className='ans';a.innerHTML='<button class="no" id="cbpNo">هنوز نه ✗</button><button class="yes" id="cbpYes">بلدم ✓</button>';cbpEl().appendChild(a);
  $('cbpYes').onclick=function(){cbpAns(true)};$('cbpNo').onclick=function(){cbpAns(false)};if(it.s)setTimeout(function(){},0)}
-function cbpAns(ok){var w=P.deck[P.i],it=BOX.items[w];if(it){if(ok){it.ok++;it.lv=Math.min(5,it.lv+1);it.due=Date.now()+BDAYS[it.lv]*864e5;if(!P.again[w])P.ok++}else{it.no++;it.lv=0;it.due=Date.now()+6e5;if(!P.again[w]){P.again[w]=1;P.no++;P.deck.push(w)}}bsave()}
+function cbpAns(ok){var w=P.deck[P.i],it=BOX.items[w];if(it){if(ok){var wasDue=it.due<=Date.now();it.ok++;if(wasDue){it.lv=Math.min(5,it.lv+1);it.due=Date.now()+BDAYS[it.lv]*864e5}if(!P.again[w])P.ok++}else{it.no++;it.lv=0;it.due=Date.now()+6e5;if(!P.again[w]){P.again[w]=1;P.no++;P.deck.push(w)}}bsave()}
  P.i++;cbpCard()}
-function cbpDone(){var e=cbpEl(),left=dueList().length;
+/* time-fill: while this step still has time left, never end the review — continue with new, then older, then oldest words */
+function cbpTimeLeft(){var x=ST[M.i];return !!(M.on&&M.i>=0&&x&&x.k==='card'&&secOf('card')<x.m*60)}
+function refillDeck(){var n=Date.now(),a=bkeys().map(function(k){return BOX.items[k]});if(!a.length)return[];
+ var f=a.filter(function(x){return !P.seen[x.w]});if(!f.length){P.seen={};P.again={};f=a.slice()}
+ var due=f.filter(function(x){return x.due<=n}).sort(function(x,y){return((x.due||0)-(y.due||0))||((x.lv||0)-(y.lv||0))}),
+     rest=f.filter(function(x){return x.due>n}).sort(function(x,y){return x.t-y.t});
+ return due.concat(rest).slice(0,12).map(function(x){return x.w})}
+function cbpMore(){if(!cbpTimeLeft())return false;var d=refillDeck();if(!d.length)return false;
+ P.deck=d;P.i=0;P.tot+=d.length;try{var t=document.getElementById('cbtoast');if(!t){t=document.createElement('div');t.id='cbtoast';t.className='cbtoast';document.body.appendChild(t)}t.innerHTML='🔁 وقت هنوز مانده؛ سراغ کلمه‌های قدیمی‌تر می‌رویم';t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove('on')},2400)}catch(x){}
+ cbpCard();return true}
+function cbpDone(){if(cbpMore())return;var e=cbpEl(),left=dueList().length;
  e.innerHTML='<div class="cd" style="cursor:default"><div class="big">🎉</div><h4>مرور تمام شد</h4><p>بلد بودی: <b>'+fa(P.ok)+'</b> · دوباره می‌بینی: <b>'+fa(P.no)+'</b><br>کلمه‌های بلد برای چند روز بعد به جعبه برمی‌گردند.</p>'+
   '<div class="btns"><button id="cbpAg">یک دور دیگر</button><button id="cbpBx">جعبهٔ کلاس</button></div></div>';
  $('cbpAg').onclick=function(){cbpStart(true)};$('cbpBx').onclick=cbmOpen;
@@ -978,7 +988,7 @@ function sched(it,ok){var now=Date.now();it.ef=it.ef||2.5;
  else{it.no=(it.no||0)+1;it.ef=Math.max(1.3,it.ef-.2);it.lv=(it.lv||0)>=4?1:0;it.iv=FIX[it.lv]}
  it.due=now+it.iv*6e4;it.last=now}
 window.ACSCHED=sched;
-cbpAns=function(ok){var w=P.deck[P.i],it=BOX.items[w];if(it){sched(it,ok);if(ok){if(!P.again[w])P.ok++}else if(!P.again[w]){P.again[w]=1;P.no++;P.deck.push(w)}bsave()}P.i++;cbpCard()};
+cbpAns=function(ok){var w=P.deck[P.i],it=BOX.items[w];if(it){if(ok&&(it.due||0)>Date.now()){it.ok=(it.ok||0)+1}else sched(it,ok);if(ok){if(!P.again[w])P.ok++}else if(!P.again[w]){P.again[w]=1;P.no++;P.deck.push(w)}bsave()}P.i++;cbpCard()};
 var _bd=buildDeck;
 buildDeck=function(all,fk){if(fk)return _bd(all,fk);var n=Date.now(),a=bkeys().map(function(k){return BOX.items[k]}),d=a.filter(function(x){return x.due<=n});
  if(!d.length&&all)d=a.slice();d.sort(function(x,y){return((x.due||0)-(y.due||0))||((x.lv||0)-(y.lv||0))});return d.slice(0,12).map(function(x){return x.w})};
@@ -1315,7 +1325,7 @@ document.addEventListener('pointerdown',function(e){var t=e.target.closest&&e.ta
 @media (max-height:640px){.avwrap{--em:clamp(70px,22dvh,120px)}}
 
 </style><style id="mcS">
-body.mc .mbar{flex-wrap:nowrap;gap:6px;margin-bottom:6px}
+body.mc .mbar{flex-wrap:wrap;row-gap:5px;gap:6px;margin-bottom:6px;max-width:100%;min-width:0}html,body{overflow-x:hidden;max-width:100vw}body.mc .mbar .segs{order:5;flex:1 1 100%;max-width:100%;overflow:hidden}body.mc .mbar .segs button{flex:1 1 0;min-width:0;white-space:nowrap}
 body.mc.mx .mbar{flex-wrap:wrap}
 body.mc .mbar .tmw{flex:none}
 body.mc .mbar .mtitle b,body.mc .mbar .mtitle small{display:none}
