@@ -437,7 +437,7 @@ body[data-s="2"] .float{inset-inline-start:max(10px,env(safe-area-inset-left));b
   </div>
   <h3 class="sec">گزارش ماه <small>۳۰ روز اخیر</small></h3>
   <div class="stats"><div class="stat"><b id="stA">۰</b><span>روز حاضر از ۳۰</span></div><div class="stat"><b id="stB">۰</b><span>مجموع تمرین</span></div><div class="stat"><b id="stC">۰</b><span>مرحلهٔ کامل‌شده</span></div></div>
-  <button class="th" onclick="location.href='Study-Tracker.html'" style="display:block;margin:12px auto 0;width:auto;height:auto;padding:9px 18px;border-radius:12px;font:700 13px Vazirmatn,Tahoma,sans-serif">📊 ردیاب هفتگی مطالعه</button>
+  <button class="th" onclick="location.href='Study-Tracker.html'" style="display:block;margin:12px auto 0;width:auto;height:auto;padding:9px 18px;border-radius:12px;font:700 13px Vazirmatn,Tahoma,sans-serif">📊 گزارش هوشمند زان</button>
   <h3 class="sec">دقیقه‌های هر روز <small>۳۰ روز</small></h3>
   <div class="card"><div class="bars" id="bars"></div><div class="legend"><span>روز ۱</span><span>روز ۱۵</span><span>روز ۳۰</span></div></div>
   <h3 class="sec">زمان هر بخش <small>دقیقه</small></h3>
@@ -872,7 +872,7 @@ function srcApp(it){return it.st==='book'&&/^S2/.test(it.code||'')?'story2':'sto
 buildDeck=function(all,fk){var n=Date.now(),a=bkeys().map(function(k){return BOX.items[k]});
  if(fk){a=a.filter(function(x){return itKey(x)===fk});a.sort(function(x,y){return(x.lv-y.lv)||(y.t-x.t)});return a.slice(0,20).map(function(x){return x.w})}
  var d=a.filter(function(x){return x.due<=n});if(!d.length&&all)d=a.slice();d.sort(function(x,y){return(x.lv-y.lv)||(y.t-x.t)});return d.slice(0,12).map(function(x){return x.w})};
-cbpStart=function(all,fk){P.deck=buildDeck(all,fk);P.i=0;P.ok=0;P.no=0;P.again={};P.tot=P.deck.length;if(!P.deck.length){cbpReady();return}cbpEl().classList.add('on');cbpCard()};
+cbpStart=function(all,fk){P.seen={};P.deck=buildDeck(all,fk);P.i=0;P.ok=0;P.no=0;P.again={};P.tot=P.deck.length;if(!P.deck.length&&!fk&&cbpTimeLeft()){P.deck=refillDeck();P.tot=P.deck.length}if(!P.deck.length){cbpReady();return}cbpEl().classList.add('on');cbpCard()};
 var _cb=cbpBack;
 cbpBack=function(it){_cb(it);var s=cbpEl().querySelector('.src');if(s&&it.code){s.textContent=it.code+' · '+(it.ttl||it.src||'')}
  var g=document.createElement('button');g.className='goto';g.textContent='📍 برو به منبع این کلمه';g.onclick=function(ev){ev.stopPropagation();gotoSource(it.st,srcApp(it),it.w)};var cd=$('cbpCd');if(cd)cd.appendChild(g)};
@@ -1077,7 +1077,7 @@ function statHtml(ok,no,withDay){var t=ok+no,pc=t?Math.round(ok/t*100):0,pw=t?10
 window.ACSTAT=statHtml;
 /* native class-box practice */
 var _cc=cbpCard;
-cbpCard=function(){_cc();try{var w=P.deck[P.i],it=BOX.items[w],cd=$('cbpCd'),e=cbpEl();if(!it||!cd)return;
+cbpCard=function(){_cc();try{if($('cbpSt'))return;var w=P.deck[P.i],it=BOX.items[w],cd=$('cbpCd'),e=cbpEl();if(!it||!cd)return;
  var st=document.createElement('div');st.id='cbpSt';st.style.cssText='padding:2px 4px 6px';st.innerHTML=statHtml(P.ok,P.no,true);e.insertBefore(st,cd);
  var h=cd.querySelector('.hint'),x=document.createElement('div');x.className='ex';x.id='cbpEx';if(it.s){x.innerHTML=hl(it.s,it.w);cd.insertBefore(x,h)}
  else{cd.insertBefore(x,h);ensureSent(it,function(){if(P.deck[P.i]===w&&$('cbpEx'))$('cbpEx').innerHTML=hl(it.s,it.w)})}}catch(e){}};
@@ -1087,7 +1087,7 @@ cbpBack=function(it){_cb(it);try{var c=$('cbpCd'),x=c&&c.querySelector('.ex');if
 var _ca=cbpAns;
 cbpAns=function(ok){dayAdd(ok);_ca(ok)};
 var _cdn=cbpDone;
-cbpDone=function(){_cdn();try{var c=document.querySelector('#cbp .cd');if(!c)return;var d=document.createElement('div');d.style.cssText='margin:10px 0 2px;width:100%';d.innerHTML=statHtml(P.ok,P.no,true)+
+cbpDone=function(){_cdn();try{if(!$('cbpAg'))return;var c=document.querySelector('#cbp .cd');if(!c)return;var d=document.createElement('div');d.style.cssText='margin:10px 0 2px;width:100%';d.innerHTML=statHtml(P.ok,P.no,true)+
  '<div style="text-align:center;font:500 12px/1.8 inherit;margin-top:6px;opacity:.9">'+(P.no?'برای تسلط کامل، '+fa(P.no)+' کلمه را باید دوباره مرور کنی.':'همهٔ کلمه‌ها را درست جواب دادی؛ آفرین!')+'</div>';var h=c.querySelector('p');h?c.insertBefore(d,h):c.appendChild(d)}catch(e){}};
 /* 4-choice quiz stat row (inside the flashcard frames) */
 window.ACQR=function(win,ok){var S=win.__acS||(win.__acS={ok:0,no:0});ok?S.ok++:S.no++;dayAdd(ok);drawRow(win)};
@@ -1347,5 +1347,105 @@ m.onclick=function(){document.body.classList.toggle('mx')};
 document.body.classList.toggle('mc',on());
 window.__mcToggle=function(){try{localStorage.setItem(K,on()?'0':'1')}catch(e){}document.body.classList.toggle('mc',on())};
 }catch(e){}})()</script>
+
+<style id="ac5Css">
+#cbp .cbSec{width:100%;margin-top:8px;border-top:1px dashed #d7b46a44;padding-top:8px;text-align:right;cursor:default}
+#cbp .cbSec>b{display:block;font-size:12px;color:var(--gold2);margin-bottom:5px}
+#cbp .cbPara{direction:ltr;text-align:left;font:15px/1.9 Georgia,serif;white-space:pre-wrap;background:rgba(0,0,0,.18);border:1px solid #d7b46a33;border-radius:12px;padding:9px 11px;color:var(--text)}
+#cbp .cbPara mark.acw{background:#e8c67330;color:#f4d98a;border-radius:4px;padding:0 2px}
+#cbp .cbSec textarea{width:100%;min-height:96px;border-radius:12px;border:1px solid #d7b46a55;background:var(--panel2);color:var(--text);font:14px/1.7 Georgia,serif;padding:8px;direction:ltr;resize:vertical;box-sizing:border-box}
+#cbp .cbRow{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+#cbp .cbRow button,#cbp .cbLoc button,#parArc button.pb{border:1px solid #d7b46a77;background:var(--panel2);color:var(--gold2);border-radius:12px;padding:7px 11px;font:inherit;font-size:12px;cursor:pointer}
+#cbp .cbRow .gd{background:linear-gradient(120deg,#f0d48e,#c9a257);color:#172235;border:0;font-weight:700}
+#cbp .cbLoc{display:flex;flex-direction:column;gap:5px}
+#cbp .cbLoc button{text-align:right;direction:rtl;line-height:1.5}
+#retCard{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:2147483000;display:none;align-items:center;gap:8px;padding:10px 18px;border-radius:26px;border:1px solid rgba(255,226,150,.8);background:linear-gradient(180deg,#1b2b63,#0c1430);color:#fff1c0;font:800 13px Vazirmatn,Tahoma,sans-serif;box-shadow:0 8px 22px rgba(0,0,0,.5),0 0 16px rgba(230,190,103,.45);cursor:pointer;direction:rtl;max-width:92vw}
+#parArc{position:fixed;inset:0;z-index:2147483001;background:rgba(3,7,18,.86);display:none;align-items:center;justify-content:center;padding:14px}
+#parArc.on{display:flex}
+#parArc .in{width:100%;max-width:460px;max-height:88vh;overflow:auto;background:linear-gradient(180deg,#14224f,#0b1330);border:1.25px solid var(--gold);border-radius:20px;padding:14px;color:var(--text);direction:rtl}
+#parArc .it{border-top:1px solid #d7b46a33;padding:8px 0}
+#parArc .it b{color:var(--gold2);font:700 16px Georgia,serif;direction:ltr;display:inline-block}
+#parArc .it div{direction:ltr;text-align:left;font:13px/1.8 Georgia,serif;white-space:pre-wrap;margin-top:4px;opacity:.92}
+</style>
+<script id="ac5Js">/*AC5: shared review pool + never-ending flashcard time + multi-sense paragraph archive + word places*/(function(){
+function $(i){return document.getElementById(i)}
+function escRe(s){return String(s).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+var STEPOF={story1:'book',story2:'book',podcast:'head',movie:'film',tv:'news'};
+function lsGet(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+/* ---------- 1) the review pool = class box + every word of every app (previous periods), unknown + frequent first ---------- */
+function ledPool(){var out={};
+ try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k.indexOf('wfhub_led_')!==0)continue;var app=k.slice(10);
+  ledWords(app).forEach(function(it){var w=cleanW(it&&it.w);if(!w||w.length<2||w.length>40)return;var o=out[w]||(out[w]={w:w,fa:'',s:'',sfa:'',src:'',app:app,srcs:{}});
+   if(it.fa&&!o.fa)o.fa=String(it.fa);if(it.s&&!o.s){o.s=String(it.s);o.sfa=String(it.sfa||'')}if(it.src&&!o.src){o.src=String(it.src);o.app=it.app||app}o.srcs[String(it.src||app)]=1})}}catch(e){}
+ return out}
+function scoreBox(it,lp,n){var s=(it.no||0)*5-(it.ok||0)*1.2+(it.q?6:0);if((it.due||0)<=n)s+=10;else s-=Math.min(6,((it.due||0)-n)/864e5);s+=(5-Math.min(5,it.lv||0))*1.2;if(lp)s+=Math.min(6,Object.keys(lp.srcs).length*2);return s+Math.random()}
+refillDeck=function(){var n=Date.now(),lp=ledPool(),pass=0,res=[];
+ while(pass++<2){var cand=[];
+  bkeys().forEach(function(k){var it=BOX.items[k];if(!it||P.seen[it.w])return;cand.push({w:it.w,sc:scoreBox(it,lp[it.w],n)})});
+  Object.keys(lp).forEach(function(w){if(BOX.items[w]||P.seen[w])return;var o=lp[w];if(!o.fa)return;cand.push({w:w,sc:3+Math.min(8,Object.keys(o.srcs).length*2.5)+Math.random()*1.5,lp:o})});
+  if(cand.length||pass>1)break;P.seen={};P.again={}}
+ cand.sort(function(a,b){return b.sc-a.sc});
+ cand.slice(0,10).forEach(function(c){if(c.lp){var o=c.lp;addWord(o.w,{fa:o.fa,s:o.s,sfa:o.sfa,src:o.src,app:o.app},STEPOF[o.app]||'book');var it=BOX.items[o.w];if(it){it.day='prev';it.imp=1}}
+  if(BOX.items[c.w])res.push(c.w)});
+ bsave();try{bcount()}catch(e){}return res};
+cbpMore=function(){if(!cbpTimeLeft())return false;var d=refillDeck();if(!d.length)return false;P.deck=d;P.i=0;P.tot+=d.length;
+ try{toastMsg('🔁 وقت هنوز مانده؛ کلمه‌های دوره‌های قبل، بلدنبودن‌ها و پرتکرارها',2800)}catch(e){}cbpCard();return true};
+/* ---------- 2) shared "last word" also from the class flashcard ---------- */
+function markLast(w){try{var c=lsGet('wfhub_lastw',null);if(!c||c.w!==w)lsSet('wfhub_lastw',{w:w,t:Date.now(),app:'class'});var r=lsGet('wf_recent',[]);if(!Array.isArray(r))r=[];lsSet('wf_recent',[w].concat(r.filter(function(x){return x!==w})).slice(0,2))}catch(e){}}
+var _c5=cbpCard;cbpCard=function(){_c5();try{var w=P.deck[P.i];if(w&&$('cbpCd'))markLast(w)}catch(e){}};
+/* ---------- 3) multi-sense paragraph archive (shared key, readable by every page) ---------- */
+var PK='wfhub_para_v1';
+function pAll(){var o=lsGet(PK,{});return o&&typeof o==='object'?o:{}}
+function pHtml(t,w){var h=esc2(String(t).replace(/\*\*/g,''));try{h=h.replace(new RegExp('\\b('+escRe(esc2(w))+'[a-z]{0,4})','ig'),'<mark class="acw">$1</mark>')}catch(e){}return h}
+function pPrompt(w){return 'You are an American English teacher for a Persian-speaking A2–B1 learner.\nTarget word: "'+w+'"\n\nWrite ONE connected paragraph of 6–9 short lines (each sentence on its own line). Use "'+w+'" in EVERY main meaning / part of speech it really has in American English (e.g. for "mate": friend/buddy, partner of an animal, the verb "to mate", the officer rank "first mate"). One clearly different sense per sentence, so the learner does not fix only one meaning in memory. Wrap the target word in **bold** every time.\n\nThen add a short numbered list: sense → Persian meaning → part of speech → casual/formal. No extra chatter.'}
+function copyTxt(t,ok){function done(){try{toastMsg(ok||'کپی شد ✓',1800)}catch(e){}}
+ try{navigator.clipboard.writeText(t).then(done,function(){fb()});return}catch(e){}fb();
+ function fb(){var a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove();done()}}
+function paraUI(it){var cd=$('cbpCd');if(!cd||$('cbPara'))return;var sec=document.createElement('div');sec.className='cbSec';sec.id='cbPara';cd.appendChild(sec);draw();
+ function draw(edit){var A=pAll(),e=A[it.w];
+  if(e&&e.p&&!edit){sec.innerHTML='<b>📝 پاراگراف معانی مختلف</b><div class="cbPara">'+pHtml(e.p,it.w)+'</div><div class="cbRow"><button type="button" id="pEd">✏️ ویرایش</button><button type="button" id="pCp">📋 کپی پاراگراف</button><button type="button" id="pDl">🗑 حذف از آرشیو</button></div>';
+   $('pEd').onclick=function(ev){ev.stopPropagation();draw(true)};$('pCp').onclick=function(ev){ev.stopPropagation();copyTxt(e.p)};
+   $('pDl').onclick=function(ev){ev.stopPropagation();var B=pAll();delete B[it.w];lsSet(PK,B);draw()};return}
+  sec.innerHTML='<b>📝 مثال: پاراگراف همهٔ معانی این کلمه</b><div class="cbRow" style="margin-top:0"><button type="button" id="pPr">📋 کپی پرامپت برای هوش مصنوعی</button></div>'+
+   '<textarea id="pTx" placeholder="جواب هوش مصنوعی را اینجا Paste کن…">'+esc2(e&&e.p||'')+'</textarea><div class="cbRow"><button type="button" class="gd" id="pSv">💾 ذخیره در آرشیو</button>'+(e&&e.p?'<button type="button" id="pCn">انصراف</button>':'')+'</div>';
+  $('pPr').onclick=function(ev){ev.stopPropagation();copyTxt(pPrompt(it.w),'پرامپت کپی شد؛ در ChatGPT یا Claude بده ✓')};
+  $('pSv').onclick=function(ev){ev.stopPropagation();var t=$('pTx').value.trim();if(t.length<20){try{toastMsg('اول متن پاراگراف را Paste کن',2000)}catch(x){}return}var B=pAll();B[it.w]={p:t,t:Date.now()};lsSet(PK,B);try{toastMsg('در آرشیو ذخیره شد ✓',1800)}catch(x){}draw()};
+  if($('pCn'))$('pCn').onclick=function(ev){ev.stopPropagation();draw()};
+  sec.onclick=function(ev){ev.stopPropagation()}}
+ sec.onclick=function(ev){ev.stopPropagation()}}
+/* archive overlay */
+var arc=document.createElement('div');arc.id='parArc';document.body.appendChild(arc);
+function openArc(){var A=pAll(),ks=Object.keys(A).sort(function(a,b){return(A[b].t||0)-(A[a].t||0)});
+ arc.innerHTML='<div class="in"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="color:var(--gold2)">📚 آرشیو پاراگراف‌ها ('+fa(ks.length)+')</b><button type="button" class="pb" id="arcX">✕</button></div>'+
+  (ks.length?ks.map(function(k){return '<div class="it"><b>'+esc2(k)+'</b> <button type="button" class="pb" data-c="'+esc2(k)+'">📋</button> <button type="button" class="pb" data-d="'+esc2(k)+'">🗑</button><div>'+pHtml(A[k].p,k)+'</div></div>'}).join(''):'<p style="color:var(--muted);font-size:13px;line-height:2">هنوز پاراگرافی ذخیره نشده. پشت کارت هر کلمه، «پاراگراف معانی» را بساز و Paste کن.</p>')+'</div>';
+ arc.classList.add('on');$('arcX').onclick=function(){arc.classList.remove('on')};arc.onclick=function(e){if(e.target===arc)arc.classList.remove('on')};
+ arc.querySelectorAll('[data-c]').forEach(function(b){b.onclick=function(){copyTxt(pAll()[b.dataset.c].p)}});
+ arc.querySelectorAll('[data-d]').forEach(function(b){b.onclick=function(){var B=pAll();delete B[b.dataset.d];lsSet(PK,B);openArc()}})}
+var _cm=cbmDraw;cbmDraw=function(){_cm();try{var h=document.querySelector('#cbm .cbm-h');if(h&&!$('arcBtn')){var b=document.createElement('button');b.id='arcBtn';b.type='button';b.className='back';b.textContent='📚 پاراگراف‌ها';b.onclick=openArc;h.insertBefore(b,$('cbmX'))}}catch(e){}};
+/* ---------- 4) all places of a word + "back to the flashcard" ---------- */
+var FROMC=null;
+function appOfSt(it){return it.st==='book'?srcApp(it):({head:'podcast',film:'movie',news:'tv'}[it.st]||'story2')}
+function locsOf(it){var seen={},out=[];function add(app,src,s,sfa){var k=src||app;if(seen[k])return;seen[k]=1;out.push({app:app,st:STEPOF[app]||'book',src:src||'',s:s||'',sfa:sfa||''})}
+ if(it.src&&it.st)add(appOfSt(it),it.src,it.s,it.sfa);
+ try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k.indexOf('wfhub_led_')!==0)continue;var app=k.slice(10);ledWords(app).forEach(function(x){if(cleanW(x&&x.w)===it.w)add(x.app&&STEPOF[x.app]?x.app:app,x.src,x.s,x.sfa)})}}catch(e){}
+ return out}
+function stepIdx(k){var r=-1;ST.forEach(function(x,j){if(x.k===k)r=j});return r}
+var NAMES={story1:'استوری ۱',story2:'استوری ۲',podcast:'پادکست',movie:'مووی',tv:'تی‌وی و رادیو'};
+function locUI(it){var cd=$('cbpCd');if(!cd||$('cbLoc'))return;var L=locsOf(it);if(!L.length)return;
+ var sec=document.createElement('div');sec.className='cbSec';sec.id='cbLoc';sec.onclick=function(ev){ev.stopPropagation()};
+ sec.innerHTML='<b>📍 جایگاه‌های این کلمه ('+fa(L.length)+')</b><div class="cbLoc">'+L.slice(0,8).map(function(l,i){return '<button type="button" data-i="'+i+'">'+esc2((NAMES[l.app]||'')+(l.src?' · '+l.src.replace(/^(Story\s*\d|Movie|Podcast|TV(?: & Radio)?)\s*·?\s*/i,''):''))+'</button>'}).join('')+'</div>';
+ cd.appendChild(sec);
+ sec.querySelectorAll('button[data-i]').forEach(function(b){b.onclick=function(ev){ev.stopPropagation();goLoc(it,L[+b.dataset.i])}})}
+function goLoc(it,l){FROMC={w:it.w,i:M.i};var app=l.app==='story2'?'story2':l.app==='story1'?'story1':'';
+ try{gotoSource(l.st,app)}catch(e){return}
+ setTimeout(function(){try{window.ACSF&&ACSF({w:it.w,s:l.s||it.s,sfa:l.sfa||'',src:l.src,st:l.st})}catch(e){}},300)}
+var rb=document.createElement('button');rb.id='retCard';rb.type='button';document.body.appendChild(rb);
+setInterval(function(){var show=!!(FROMC&&M.on&&M.i>=0&&ST[M.i].k!=='card');if(FROMC&&M.on&&M.i>=0&&ST[M.i].k==='card'&&!M.cls)FROMC=null;var tx='↩ برگشت به فلش‌کارت · '+(FROMC?FROMC.w:'');if(show&&rb.textContent!==tx)rb.textContent=tx;rb.style.display=show?'flex':'none'},500);
+rb.onclick=function(){var f=FROMC;if(!f)return;FROMC=null;rb.style.display='none';var ci=stepIdx('card');if(ci<0)return;try{if(M.on)leaveModule(true)}catch(e){}openModule(ci);
+ setTimeout(function(){if(!M.on||ST[M.i].k!=='card'||!M.cls)return;P.seen={};var d=[f.w].concat(buildDeck(true).filter(function(x){return x!==f.w})).slice(0,10);P.deck=d;P.i=0;P.ok=0;P.no=0;P.again={};P.tot=d.length;cbpEl().classList.add('on');cbpCard()},1000)};
+var _cb5=cbpBack;cbpBack=function(it){_cb5(it);try{paraUI(it);locUI(it)}catch(e){}};
+})();</script>
+
 </body>
 </html>
