@@ -1091,7 +1091,7 @@ cbpDone=function(){_cdn();try{if(!$('cbpAg'))return;var c=document.querySelector
  '<div style="text-align:center;font:500 12px/1.8 inherit;margin-top:6px;opacity:.9">'+(P.no?'برای تسلط کامل، '+fa(P.no)+' کلمه را باید دوباره مرور کنی.':'همهٔ کلمه‌ها را درست جواب دادی؛ آفرین!')+'</div>';var h=c.querySelector('p');h?c.insertBefore(d,h):c.appendChild(d)}catch(e){}};
 /* 4-choice quiz stat row (inside the flashcard frames) */
 window.ACQR=function(win,ok){var S=win.__acS||(win.__acS={ok:0,no:0});ok?S.ok++:S.no++;dayAdd(ok);drawRow(win)};
-function drawRow(win){var d=win.document,box=d.querySelector('#practiceModal .practice-modal-box'),body=d.getElementById('practiceModalBody');if(!box||!body)return;
+function drawRow(win){var d=win.document;if(d.getElementById('sfpCap')){var o=d.getElementById('acStat');if(o)o.remove();return}var box=d.querySelector('#practiceModal .practice-modal-box'),body=d.getElementById('practiceModalBody');if(!box||!body)return;
  var r=d.getElementById('acStat');if(!r){r=d.createElement('div');r.id='acStat';r.style.cssText='flex:none;padding:7px 14px 2px 46px;position:relative;z-index:2;color:#eaf0ff;direction:rtl';box.insertBefore(r,body)}
  var S=win.__acS||{ok:0,no:0};r.innerHTML=statHtml(S.ok,S.no,false)}
 setInterval(function(){if(!M.on)return;try{var ws=[];(function walk(w,dd){if(dd>5)return;try{void w.document.body;ws.push(w);for(var i=0;i<w.frames.length;i++)walk(w.frames[i],dd+1)}catch(e){}})($('mf').contentWindow,0);
@@ -1415,11 +1415,12 @@ var _cx=cbpCard;cbpCard=function(){_cx();try{var sp=$('cbpSp');if(!sp||$('cbpEx2
 /* back-to-flashcards icon in every other step */
 function stepIdx(k){var r=-1;ST.forEach(function(x,j){if(x.k===k)r=j});return r}
 var fb=document.createElement('button');fb.id='flBtn2';fb.type='button';fb.className='boxchip sm';fb.title='برگشت به فلش‌کارت‌ها';fb.textContent='🃏 فلش‌کارت‌ها';fb.style.cssText='font-weight:800;color:#2a1a02;background:linear-gradient(180deg,#f1d489,#c79a3b);border-color:rgba(255,226,150,.9);padding:0 12px;white-space:nowrap';var hb=$('homeBtn2');if(hb&&hb.parentNode)hb.parentNode.insertBefore(fb,hb);
-fb.onclick=function(){var ci=stepIdx('card');if(ci<0)return;var w='';try{var l=JSON.parse(localStorage.getItem('wfhub_lastw')||'null');if(l&&l.w&&BOX.items[String(l.w).toLowerCase()])w=String(l.w).toLowerCase()}catch(e){}
+fb.onclick=function(){var ci=stepIdx('card');if(ci<0)return;
  try{if(M.on)leaveModule(true)}catch(e){}openModule(ci);
- if(w)setTimeout(function(){if(!M.on||ST[M.i].k!=='card'||!M.cls)return;P.seen={};var d=[w].concat(buildDeck(true).filter(function(x){return x!==w})).slice(0,10);P.deck=d;P.i=0;P.ok=0;P.no=0;P.again={};P.tot=d.length;cbpEl().classList.add('on');cbpCard()},1000)};
+ /* open the app's own flash collection page (not the class-box deck) */
+ setTimeout(function(){try{if(M.on&&ST[M.i].k==='card'&&M.cls)cbpOld()}catch(e){}},450)};
 var fh=$('flHomeBtn');if(fh)fh.onclick=function(){fb.onclick()};
-setInterval(function(){var show=!!(M.on&&M.i>=0&&ST[M.i].k!=='card');fb.style.display=show?'':'none'},500);
+setInterval(function(){var show=!!(M.on&&M.i>=0&&!(ST[M.i].k==='card'&&!M.cls));fb.style.display=show?'':'none'},500);
 })();</script>
 <script id="poolJs">/*POOL: when the class-box words run out but time remains, keep going with words of earlier periods (unknown / wrong / multi-source first)*/(function(){
 var STEPOF={story1:'book',story2:'book',podcast:'head',movie:'film',tv:'news'};
