@@ -283,3 +283,15 @@ function walk(w,d,out){if(d>6)return;try{void w.document.body;out.push(w);for(va
 function cur(win){try{var d=win.document,m=d.getElementById('practiceModal');if(!m||!m.classList.contains('show'))return '';var e=d.querySelector('#practiceModalBody .practice-word');return e?String(e.textContent||'').toLowerCase().replace(/[^a-z'’\- ]/g,'').replace(/\s+/g,' ').trim():''}catch(x){return ''}}
 setInterval(function(){try{if(typeof window.__wfPin!=='function')return;var ws=[];walk(window,0,ws);var seen=false;for(var i=0;i<ws.length;i++){var w=cur(ws[i]);if(!w)continue;seen=true;if(w.length>1&&w!==last){last=w;window.__wfPin(w)}break}if(!seen)last=''}catch(e){}},600);
 })();
+
+/* ===== QSF v1: the built-in smart flash (فلش) told the platform only its FIRST word. Every card it moves to by itself now becomes the shared current word too (same official path as a tapped word) ===== */
+(function(){
+if(window.__QSF)return;window.__QSF=1;
+var last='';
+function walk(w,d,out){if(d>6)return;try{void w.document.body;out.push(w);for(var i=0;i<w.frames.length;i++)walk(w.frames[i],d+1,out)}catch(e){}}
+function cur(win){try{var d=win.document;if(!d.getElementById('shWord')||!d.getElementById('bImp'))return '';var e=d.getElementById('en');return e?String(e.textContent||'').toLowerCase().replace(/[^a-z'’\- ]/g,'').replace(/\s+/g,' ').trim():''}catch(x){return ''}}
+function pub(w){try{if(typeof window.__wfPin==='function'){window.__wfPin(w);return true}if(window.ML&&typeof ML.setLast==='function'){ML.setLast(w);return true}}catch(e){}return false}
+setInterval(function(){try{if(typeof window.__wfPin!=='function'&&!(window.ML&&typeof ML.setLast==='function'))return;var ws=[];walk(window,0,ws);var seen=false;
+for(var i=0;i<ws.length;i++){if(ws[i]===window)continue;var w=cur(ws[i]);if(!w)continue;seen=true;if(w.length>1&&w!==last){if(pub(w))last=w}break}
+if(!seen)last=''}catch(e){}},600);
+})();

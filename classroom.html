@@ -461,7 +461,7 @@ body[data-s="2"] .float{inset-inline-start:max(10px,env(safe-area-inset-left));b
  <div class="e" id="shE"></div><div class="f" id="shF"></div>
  <div class="btns"><button class="go2" id="shGo">شروع مرحله</button><div class="pick" id="shPick"><button class="go2" id="shP0">لایبرری استوری ۱</button><button class="go2" id="shP1">لایبرری استوری ۲</button></div><button class="later" id="shLater">بعداً</button></div>
 </div>
-<nav class="switch"><button data-s="1" class="on">کلاس مرکزی</button><button data-s="3">گزارش ماه</button><button class="th" id="homeBtn" title="صفحهٔ اصلی">🏠</button><button class="th" id="sndBtn" title="صدا">🔊</button><button class="th" id="vsBtn" title="صدای انگلیسی (آمریکایی/بریتانیایی)">🎙</button><button class="th" id="pdfBtn" title="ساخت PDF درس">📄</button><button class="th" id="themeBtn" title="تغییر پوسته">☼</button></nav>
+<nav class="switch"><button data-s="1" class="on">کلاس مرکزی</button><button data-s="3">گزارش ماه</button><button class="th" id="flHomeBtn" title="فلش‌کارت‌ها">🃏</button><button class="th" id="homeBtn" title="صفحهٔ اصلی">🏠</button><button class="th" id="sndBtn" title="صدا">🔊</button><button class="th" id="vsBtn" title="صدای انگلیسی (آمریکایی/بریتانیایی)">🎙</button><button class="th" id="pdfBtn" title="ساخت PDF درس">📄</button><button class="th" id="themeBtn" title="تغییر پوسته">☼</button></nav>
 
 <script>
 var fa=function(n){return String(n).replace(/\d/g,function(d){return '۰۱۲۳۴۵۶۷۸۹'[d]})};
@@ -1414,10 +1414,11 @@ window.exLabOpen=open;
 var _cx=cbpCard;cbpCard=function(){_cx();try{var sp=$('cbpSp');if(!sp||$('cbpEx2b'))return;var w=P.deck[P.i];if(!w)return;var b=document.createElement('button');b.type='button';b.className='exb';b.id='cbpEx2b';b.title='مثال';b.textContent='✨';b.onclick=function(ev){ev.stopPropagation();open(w)};sp.parentNode.insertBefore(b,sp)}catch(e){}};
 /* back-to-flashcards icon in every other step */
 function stepIdx(k){var r=-1;ST.forEach(function(x,j){if(x.k===k)r=j});return r}
-var fb=document.createElement('button');fb.id='flBtn2';fb.type='button';fb.className='boxchip sm';fb.title='برگشت به فلش‌کارت‌ها';fb.textContent='🗂';var hb=$('homeBtn2');if(hb&&hb.parentNode)hb.parentNode.insertBefore(fb,hb);
+var fb=document.createElement('button');fb.id='flBtn2';fb.type='button';fb.className='boxchip sm';fb.title='برگشت به فلش‌کارت‌ها';fb.textContent='🃏 فلش‌کارت‌ها';fb.style.cssText='font-weight:800;color:#2a1a02;background:linear-gradient(180deg,#f1d489,#c79a3b);border-color:rgba(255,226,150,.9);padding:0 12px;white-space:nowrap';var hb=$('homeBtn2');if(hb&&hb.parentNode)hb.parentNode.insertBefore(fb,hb);
 fb.onclick=function(){var ci=stepIdx('card');if(ci<0)return;var w='';try{var l=JSON.parse(localStorage.getItem('wfhub_lastw')||'null');if(l&&l.w&&BOX.items[String(l.w).toLowerCase()])w=String(l.w).toLowerCase()}catch(e){}
  try{if(M.on)leaveModule(true)}catch(e){}openModule(ci);
  if(w)setTimeout(function(){if(!M.on||ST[M.i].k!=='card'||!M.cls)return;P.seen={};var d=[w].concat(buildDeck(true).filter(function(x){return x!==w})).slice(0,10);P.deck=d;P.i=0;P.ok=0;P.no=0;P.again={};P.tot=d.length;cbpEl().classList.add('on');cbpCard()},1000)};
+var fh=$('flHomeBtn');if(fh)fh.onclick=function(){fb.onclick()};
 setInterval(function(){var show=!!(M.on&&M.i>=0&&ST[M.i].k!=='card');fb.style.display=show?'':'none'},500);
 })();</script>
 <script id="poolJs">/*POOL: when the class-box words run out but time remains, keep going with words of earlier periods (unknown / wrong / multi-source first)*/(function(){
@@ -1436,5 +1437,11 @@ refillDeck=function(){var n=Date.now(),lp=ledPool(),pass=0,cand=[],res=[];
 cbpMore=function(){if(!cbpTimeLeft())return false;var d=refillDeck();if(!d.length)return false;P.deck=d;P.i=0;P.tot+=d.length;try{toastMsg('🔁 وقت هنوز مانده؛ کلمه‌های دوره‌های قبل و بلدنبودن‌ها',2800)}catch(e){}cbpCard();return true};
 })();</script>
 
+<script id="syncJs">/*SYNC: the word shown on a class flashcard becomes the shared current word for every section (same keys the apps use)*/(function(){
+function pub(w){try{w=String(w||'').toLowerCase();if(!w)return;var c=null;try{c=JSON.parse(localStorage.getItem('wfhub_lastw')||'null')}catch(e){}
+ if(!c||String(c.w).toLowerCase()!==w)localStorage.setItem('wfhub_lastw',JSON.stringify({w:w,t:Date.now(),app:'class'}));
+ var r=[];try{r=JSON.parse(localStorage.getItem('wf_recent')||'[]')}catch(e){}if(!Array.isArray(r))r=[];if(r[0]!==w)localStorage.setItem('wf_recent',JSON.stringify([w].concat(r.filter(function(x){return x!==w})).slice(0,2)))}catch(e){}}
+var _c=cbpCard;cbpCard=function(){_c();try{if(M.on&&M.i>=0&&ST[M.i].k==='card'&&P.deck&&P.deck[P.i]&&document.getElementById('cbpCd'))pub(P.deck[P.i])}catch(e){}};
+})();</script>
 </body>
 </html>
