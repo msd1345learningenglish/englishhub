@@ -1444,5 +1444,15 @@ function pub(w){try{w=String(w||'').toLowerCase();if(!w)return;var c=null;try{c=
  var r=[];try{r=JSON.parse(localStorage.getItem('wf_recent')||'[]')}catch(e){}if(!Array.isArray(r))r=[];if(r[0]!==w)localStorage.setItem('wf_recent',JSON.stringify([w].concat(r.filter(function(x){return x!==w})).slice(0,2)))}catch(e){}}
 var _c=cbpCard;cbpCard=function(){_c();try{if(M.on&&M.i>=0&&ST[M.i].k==='card'&&P.deck&&P.deck[P.i]&&document.getElementById('cbpCd'))pub(P.deck[P.i])}catch(e){}};
 })();</script>
+<script id="goGuardJs">/*GOGUARD: jumping to a word's source needs a deliberate second tap, so touching/scrolling near the 📍 link can never throw the learner into TV/podcast/movie by accident*/(function(){
+var armed=null,tm=0;
+function disarm(){if(armed){try{armed.b.innerHTML=armed.h;armed.b.classList.remove('armed')}catch(e){}armed=null}clearTimeout(tm)}
+document.addEventListener('click',function(ev){try{var t=ev.target,b=t&&t.closest&&t.closest('button.goto,button[data-gs]');
+ if(!b){if(armed)disarm();return}
+ if(armed&&armed.b===b){disarm();return}/* second tap: let the original handler run */
+ disarm();ev.stopImmediatePropagation();ev.preventDefault();
+ armed={b:b,h:b.innerHTML};b.classList.add('armed');b.textContent='📍 برای رفتن، دوباره بزن';
+ tm=setTimeout(disarm,3500)}catch(e){}},true);
+})();</script>
 </body>
 </html>
