@@ -2252,5 +2252,12 @@ function run(){try{if(localStorage.getItem(K))return true}catch(e){return true}
  return true}
 var n=0;(function t(){var ok=false;try{ok=run()}catch(e){}if(!ok&&n++<30)setTimeout(t,500)})();
 })();
-</script></body>
+</script><script id="qlastInline">/*QLAST-inline: every word shown by the 4-option quiz becomes the shared current word (same official path as tapping a word)*/(function(){
+if(window.__QLASTI)return;window.__QLASTI=1;var last='';
+function walk(w,d,o){if(d>6)return;try{void w.document.body;o.push(w);for(var i=0;i<w.frames.length;i++)walk(w.frames[i],d+1,o)}catch(e){}}
+function cur(win){try{var d=win.document,m=d.getElementById('practiceModal');if(!m||!m.classList.contains('show'))return '';var e=d.querySelector('#practiceModalBody .practice-word');return e?String(e.textContent||'').toLowerCase().replace(/[^a-z'’\- ]/g,'').replace(/\s+/g,' ').trim():''}catch(x){return ''}}
+setInterval(function(){try{if(typeof window.__wfPin!=='function')return;var ws=[];walk(window,0,ws);var seen=false;
+for(var i=0;i<ws.length;i++){var w=cur(ws[i]);if(!w)continue;seen=true;if(w.length>1&&w!==last){last=w;window.__wfPin(w)}break}
+if(!seen)last=''}catch(e){}},500)})();</script>
+</body>
 </html>

@@ -1213,11 +1213,11 @@ function focusFilm(it,legacy){var tok={};M.fo=tok;var t0=Date.now(),stage=0,fid=
   var f=$('mf'),w=null;try{w=f&&f.contentWindow}catch(e){}
   if(!w||!w.ML||!w.ML.jumpWord||w.document.readyState!=='complete'){if(Date.now()-t0>12000){dbg('film: app not ready');legacy&&legacy(it);return}setTimeout(go,150);return}
   var info=null;try{info=w.eval("(function(){return {M:M.map(function(m){return {id:m.id,en:m.en||'',fa:m.fa||'',name:m.name||''}}),F:Object.keys(FILES)}})()")}catch(e){}
-  if(!stage){stage=1;var tt=nz(titleOf(it));if(info&&tt.length>2)info.M.forEach(function(m){if(fid)return;var n=nz(m.en),q=nz(m.fa),r=nz(m.name);if((n&&(n.indexOf(tt)>=0||tt.indexOf(n)>=0))||(q&&(q.indexOf(tt)>=0||tt.indexOf(q)>=0))||(r&&r.indexOf(tt)>=0))fid=m.id});dbg('film match='+fid+' films='+(info?info.M.length:'?')+' files='+(info?info.F.length:'?'))}
+  if(!stage){stage=1;var tt=nz(titleOf(it));tok.tt=tt;if(info&&tt.length>2)info.M.forEach(function(m){if(fid)return;var n=nz(m.en),q=nz(m.fa),r=nz(m.name);if((n&&(n.indexOf(tt)>=0||tt.indexOf(n)>=0))||(q&&(q.indexOf(tt)>=0||tt.indexOf(q)>=0))||(r&&r.indexOf(tt)>=0))fid=m.id});dbg('film match='+fid+' films='+(info?info.M.length:'?')+' files='+(info?info.F.length:'?'))}
   /* files are restored from IndexedDB a moment after the app starts: wait for the matching one */
   var have=info&&(fid?info.F.indexOf(fid)>=0:info.F.length>0);
   if(!have&&Date.now()-t0<4500){setTimeout(go,200);return}
-  if(fid){try{w.eval("cur="+JSON.stringify(fid))}catch(e){}}
+  if(fid){try{w.eval("cur="+JSON.stringify(fid))}catch(e){}}else if(tok.tt&&tok.tt.length>2&&info&&info.M.length){dbg('film: no title match, jump cancelled');toastMsg('📍 منبع این کلمه («'+titleOf(it)+'») در این بخش باز نیست؛ برای اینکه به جای اشتباه نرویم، پرش انجام نشد',5600);return}
   var ok=false;try{ok=w.ML.jumpWord(it.w)}catch(e){dbg('film jump err '+e)}
   dbg('film jumpWord='+ok+' haveFile='+have);
   if(!ok){if(fid&&!have){toastMsg('📂 فایل این پادکست/فیلم روی این دستگاه باز نشده؛ یک‌بار آن را در همین بخش باز کن، بعد پرش به کلمه کار می‌کند',5200);return}if(legacy)legacy(it)}})()}
