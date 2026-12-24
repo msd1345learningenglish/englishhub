@@ -275,16 +275,11 @@ window.HUBCORE={ver:VER,clickMode:clickMode,setClickMode:setClickMode,tick:tick,
 window.__HUBCORE=1;
 })();
 
-/* ===== QLAST v2: the word shown in the 4-option practice quiz becomes the shared "last word". Safe version: only inside app pages, writes only 2 keys, only when the word changes, never touches the word ledger ===== */
+/* ===== QLAST v3: Story 1/2 4-option quiz never told the platform which word is on screen (only Movie/Podcast/TV did). Now every question word goes through the same official path as tapping a word in the story (parent.__wfPin) ===== */
 (function(){
 if(window.__QLAST)return;window.__QLAST=1;
-var LS=null;try{LS=window.localStorage}catch(e){return}
 var last='';
 function walk(w,d,out){if(d>6)return;try{void w.document.body;out.push(w);for(var i=0;i<w.frames.length;i++)walk(w.frames[i],d+1,out)}catch(e){}}
 function cur(win){try{var d=win.document,m=d.getElementById('practiceModal');if(!m||!m.classList.contains('show'))return '';var e=d.querySelector('#practiceModalBody .practice-word');return e?String(e.textContent||'').toLowerCase().replace(/[^a-z'’\- ]/g,'').replace(/\s+/g,' ').trim():''}catch(x){return ''}}
-setInterval(function(){try{if(!window.WFSYNC)return;var ws=[];walk(window,0,ws);for(var i=0;i<ws.length;i++){var w=cur(ws[i]);if(!w||w.length<2||w===last)continue;last=w;
- var c=null;try{c=JSON.parse(LS.getItem('wfhub_lastw')||'null')}catch(e){}
- if(!c||c.w!==w){LS.setItem('wfhub_lastw',JSON.stringify({w:w,t:Date.now(),app:(window.WFSYNC&&WFSYNC.app)||'quiz'}));
-  var r=[];try{r=JSON.parse(LS.getItem('wf_recent')||'[]')}catch(e){}if(!Array.isArray(r))r=[];LS.setItem('wf_recent',JSON.stringify([w].concat(r.filter(function(x){return x!==w})).slice(0,2)))}
- break}}catch(e){}},900);
+setInterval(function(){try{if(typeof window.__wfPin!=='function')return;var ws=[];walk(window,0,ws);var seen=false;for(var i=0;i<ws.length;i++){var w=cur(ws[i]);if(!w)continue;seen=true;if(w.length>1&&w!==last){last=w;window.__wfPin(w)}break}if(!seen)last=''}catch(e){}},600);
 })();
