@@ -47,6 +47,14 @@ mark{background:rgba(230,190,103,.35);color:#fff;border-radius:4px;padding:0 2px
 <div class="row"><button class="b g" id="sv">💾 ذخیره در پوشه</button></div></div>
 
 <div class="box"><h2>📁 آرشیو من</h2><div id="arc"></div></div>
+
+<div class="box" id="studio"><h2>📄 PDF Studio</h2>
+<div class="mut">از جواب‌های ذخیره‌شده (یا جوابی که همین الان Paste کرده‌ای) یک PDF مرتب بساز.</div>
+<select id="pdSrc" style="margin-top:8px"></select>
+<div class="row"><input id="pdTitle" placeholder="عنوان PDF (اختیاری)" style="flex:1 1 60%"><select id="pdFs" style="flex:1 1 30%"><option value="13">متن متوسط</option><option value="12">متن کوچک</option><option value="15">متن بزرگ</option></select></div>
+<div class="row"><button class="b" id="pdPv">👁 پیش‌نمایش</button><button class="b g" id="pdMk">📄 ساخت و ذخیرهٔ PDF</button><button class="b g" id="pdSh">📤 اشتراک‌گذاری</button></div>
+<div class="mut" id="pdSt" style="margin-top:6px"></div>
+<div id="pv" style="display:none;margin-top:10px;background:#fff;color:#111;border-radius:12px;padding:14px;max-height:420px;overflow:auto"></div></div>
 <div class="toast" id="ts"></div>
 <script>
 var PRT="You are a professional American English teacher for a Persian-speaking A2–B1 learner.\n\nTarget word: \"[INSERT WORD]\"\n\nYour task is to teach the target word through natural, everyday American English examples, covering its different meanings and uses.\n\nPART 1 — EXAMPLE SENTENCES\n\n1. Write 6–9 short, natural American English example sentences.\n2. Each sentence must demonstrate a clearly different meaning or usage of the target word.\n3. Cover all its main meanings and parts of speech that are genuinely used in modern American English.\n4. Do not repeat the same meaning in different sentences just to increase the number of examples.\n5. Use the target word in bold every time it appears.\n6. Number every example clearly.\n7. Keep enough visual spacing between examples to make the lesson easy to read on a mobile phone.\n\nPART 2 — FORMAT OF EACH EXAMPLE\n\nFor EVERY example, follow this exact structure:\n\n[Number]. [Short Persian title describing the meaning]\n\nEnglish:\nWrite the complete natural American English sentence. Highlight the target word in bold.\n\nترجمه محاوره‌ای:\nTranslate the sentence into fluent, natural, everyday Iranian Persian.\n\nImportant translation rules:\n\n- Never translate word for word.\n- Preserve the original meaning, tone, intention and context.\n- Use natural Iranian conversational expressions.\n- Avoid stiff, literary, artificial or machine-translated Persian.\n\nتوضیح:\nExplain in simple Persian exactly what the target word means in this particular sentence.\nExplain the context and why the word is used this way.\nClearly distinguish this meaning from the other meanings of the target word.\nKeep the explanation short, practical and understandable for an A2–B1 learner.\n\nSeparate every example with a horizontal divider.\n\nPART 3 — SUMMARY OF MEANINGS\n\nAfter all examples, create a section titled:\n\nجمع‌بندی معانی [TARGET WORD]\n\nProvide a clean, readable table with these columns:\n\nکاربرد انگلیسی| معنی طبیعی فارسی\nEnglish usage| Persian meaning\n\nInclude all the main meanings covered in the examples.\n\nPART 4 — GRAMMAR NOTES\n\nCreate a final section titled:\n\nنکته گرامری\n\nExplain briefly in simple Persian:\n\n- Part of speech (verb, noun, adjective, etc.).\n- Base form of the word.\n- Third-person singular form, if applicable.\n- Past form, if applicable.\n- -ing form, if applicable.\n- Important grammatical patterns and prepositions that commonly accompany the word.\n\nGive short English examples with Persian translations where useful.\n\nAt the end, add one important learning note explaining whether the target word has other parts of speech or whether all the demonstrated uses belong to the same part of speech.\n\nPRESENTATION AND QUALITY RULES\n\n- Use clear numbered examples.\n- Use bold formatting for the target word in every English sentence.\n- Use horizontal dividers between examples.\n- Use visually organized headings and sufficient spacing.\n- Keep the entire lesson mobile-friendly and easy to scan.\n- Use accurate, contemporary American English, not British or outdated expressions.\n- Choose examples that sound like things Americans actually say or write.\n- Do not invent meanings that the word does not genuinely have.\n- Do not confuse a different grammatical construction with a different part of speech.\n- Cover the main meanings comprehensively without unnecessary repetition.\n- Persian explanations must be simple, accurate and natural.\n\nDo not include an introduction, greeting, conclusion, or unrelated commentary. Start directly with the target word and its examples.";
@@ -66,7 +74,7 @@ function words(){var out=[],seen={};function add(w){w=String(w||'').toLowerCase(
  try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k.indexOf('wfhub_led_')===0){var j=JSON.parse(localStorage.getItem(k)||'{}');(j.items||[]).forEach(function(x){add(x.w)})}else if(k.indexOf('vocabBox_')===0){JSON.parse(localStorage.getItem(k)||'[]').forEach(function(x){add(x.word)})}}}catch(e){}
  return out}
 function curW(){return $('w').value.toLowerCase().trim()}
-function draw(){var w=curW();$('pr').value=w?prompt_(w):'اول یک کلمه انتخاب کن یا بنویس…';
+function draw(){try{pdFill()}catch(e){}var w=curW();$('pr').value=w?prompt_(w):'اول یک کلمه انتخاب کن یا بنویس…';
  var all=words(),h='';all.slice(0,200).forEach(function(x){h+='<span class="chip'+(x===w?' on':'')+'" data-w="'+esc(x)+'">'+esc(x)+'</span>'});$('chips').innerHTML=h||'<span class="mut">هنوز کلمه‌ای ذخیره نشده؛ بالا تایپ کن.</span>';
  var d=load(),sel=$('fo'),cv=sel.value||d.cur||today();var fs=d.folders.slice();if(fs.indexOf(cv)<0)fs.push(cv);
  sel.innerHTML=fs.map(function(f){return'<option'+(f===cv?' selected':'')+'>'+esc(f)+'</option>'}).join('');
@@ -78,7 +86,7 @@ function drawArc(){var d=load(),h='';if(!d.items.length&&!d.folders.length){$('a
    its.forEach(function(x){h+='<div class="it"><div class="w">'+esc(x.w)+'</div><div class="p">'+hl(x.p,x.w)+'</div><div class="row"><button class="b" data-c="'+esc(x.id)+'">📋 کپی</button><button class="b" data-m="'+esc(x.id)+'">↪ انتقال</button><button class="b" data-d="'+esc(x.id)+'">🗑</button></div></div>'})}});
  $('arc').innerHTML=h}
 function copy(t){return new Promise(function(res){function fb(){try{var a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0;top:0';document.body.appendChild(a);a.focus();a.select();var ok=document.execCommand('copy');a.remove();res(!!ok)}catch(e){res(false)}}try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){res(true)},fb);else fb()}catch(e){fb()}})}
-$('w').oninput=draw;
+$('w').oninput=draw;$('ans').oninput=function(){try{pdFill()}catch(e){}};
 $('chips').onclick=function(e){var c=e.target.closest('.chip');if(c){$('w').value=c.dataset.w;draw();try{window.scrollTo({top:$('pr').offsetTop-20,behavior:'smooth'})}catch(x){}}};
 $('cp').onclick=function(){if(!curW())return ts('اول کلمه را انتخاب کن');copy($('pr').value).then(function(ok){ts(ok?'📋 پرامپت کپی شد':'کپی نشد؛ متن را نگه‌دار و کپی کن')})};
 document.querySelectorAll('[data-ai]').forEach(function(b){b.onclick=function(){var w=curW();if(!w)return ts('اول کلمه را انتخاب کن');var t=$('pr').value,a=b.dataset.ai;
@@ -93,5 +101,69 @@ $('arc').onclick=function(e){var t=e.target,d=load();
  else if(t.dataset.rf){d.folders=d.folders.filter(function(f){return f!==t.dataset.rf});save(d);drawArc()}
  else if(t.dataset.m){var x2=d.items.filter(function(i){return i.id===t.dataset.m})[0];if(!x2)return;var opts=d.folders.filter(function(f){return f!==x2.f});if(!opts.length)return ts('اول یک پوشهٔ دیگر بساز');
   var s=document.createElement('select');s.innerHTML='<option value="">انتقال به…</option>'+opts.map(function(f){return'<option>'+esc(f)+'</option>'}).join('');t.parentNode.replaceChild(s,t);s.onchange=function(){if(!s.value)return;x2.f=s.value;save(d);OPEN[s.value]=1;drawArc();ts('↪ منتقل شد')}}};
+
+/* ===== PDF Studio (no external library: pages are drawn in the browser and the PDF file is assembled here) ===== */
+var PCSS='.pp{direction:rtl;font:400 FSpx/1.85 Vazirmatn,"Noto Naskh Arabic","Noto Sans Arabic",Tahoma,"Segoe UI",Roboto,Arial,sans-serif;color:#111;text-align:start}.pp *{box-sizing:border-box}.pp .blk{margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid #d9c48a}.pp p{margin:0 0 5px;unicode-bidi:plaintext}.pp .lb{font-weight:700;color:#7a5a12;margin-top:6px}.pp h3{margin:2px 0 8px;font-size:calc(FSpx + 3px);color:#16265c;unicode-bidi:plaintext}.pp h2{margin:0 0 10px;font-size:calc(FSpx + 7px);color:#16265c;border-bottom:2px solid #c79a3b;padding-bottom:4px}.pp b,.pp strong{background:#fff1c2;border-radius:3px;padding:0 2px;color:#000}.pp table{border-collapse:collapse;width:100%;margin:6px 0;direction:rtl}.pp td,.pp th{border:1px solid #c9b274;padding:4px 8px;text-align:start;unicode-bidi:plaintext}.pp th{background:#f4e4b0}.pp ul{margin:2px 0 6px;padding-inline-start:22px}.pp li{margin:0 0 3px;unicode-bidi:plaintext}.pp .wd{font:800 calc(FSpx + 5px)/1.3 Arial,sans-serif;direction:ltr;text-align:left;color:#b9862a;margin:0 0 6px}';
+function inl(t){return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'$1')}
+function mdBlock(t){var L=String(t).replace(/\r/g,'').split('\n'),h='',i=0;
+ function row(l){l=l.trim();if(l.charAt(0)==='|')l=l.slice(1);if(l.charAt(l.length-1)==='|')l=l.slice(0,-1);return l.split('|').map(function(c){return c.trim()})}
+ while(i<L.length){var l=L[i];if(!l.trim()){i++;continue}
+  if(l.indexOf('|')>=0&&L[i+1]!==undefined&&(/^\s*\|?\s*:?-{2,}/.test(L[i+1])||L.slice(i).filter(function(x){return x.indexOf('|')>=0}).length>=2&&l.indexOf('|')>0)){
+   var rows=[],hdr=row(l);i++;if(/^\s*\|?\s*:?-{2,}/.test(L[i]||''))i++;
+   while(i<L.length&&L[i].indexOf('|')>=0){if(!/^\s*\|?\s*:?-{2,}[\s|:-]*$/.test(L[i]))rows.push(row(L[i]));i++}
+   h+='<table><tr>'+hdr.map(function(c){return'<th>'+inl(c)+'</th>'}).join('')+'</tr>'+rows.map(function(r){return'<tr>'+r.map(function(c){return'<td>'+inl(c)+'</td>'}).join('')+'</tr>'}).join('')+'</table>';continue}
+  if(/^\s*(جمع‌بندی|نکته گرامری)/.test(l)){h+='<h3>'+inl(l.trim())+'</h3>';i++;continue}
+  var m;if(m=l.match(/^\s*#{1,4}\s+(.*)$/)){h+='<h3>'+inl(m[1])+'</h3>';i++;continue}
+  if(/^\s*[-*•]\s+/.test(l)){var li=[];while(i<L.length&&/^\s*[-*•]\s+/.test(L[i])){li.push('<li>'+inl(L[i].replace(/^\s*[-*•]\s+/,''))+'</li>');i++}h+='<ul>'+li.join('')+'</ul>';continue}
+  if(/^\s*\d+[.)]\s+/.test(l)){h+='<h3>'+inl(l.trim())+'</h3>';i++;continue}
+  var cls=(/^[^\n]{1,40}:\s*$/.test(l.trim())?' class="lb"':'');h+='<p'+cls+'>'+inl(l.trim())+'</p>';i++}
+ return h}
+function mdDoc(w,txt){var parts=String(txt).replace(/\r/g,'').split(/\n\s*(?:-{3,}|\*{3,}|_{3,})\s*\n/);return parts.filter(function(x){return x.trim()}).map(function(x){return'<div class="blk">'+mdBlock(x)+'</div>'}).join('')}
+function pdSources(){var d=load(),o=[],a=$('ans').value.trim();if(a)o.push({k:'cur',t:'✍️ جوابی که الان Paste کرده‌ام ('+(curW()||'—')+')'});
+ d.folders.forEach(function(f){var n=d.items.filter(function(x){return x.f===f}).length;if(n)o.push({k:'f:'+f,t:'📁 همهٔ پوشهٔ «'+f+'» ('+n+')'})});
+ d.items.forEach(function(x){o.push({k:'i:'+x.id,t:'📄 '+x.w+' — '+x.f})});return o}
+function pdFill(){var o=pdSources(),sel=$('pdSrc'),cv=sel.value;sel.innerHTML=o.length?o.map(function(x){return'<option value="'+esc(x.k)+'"'+(x.k===cv?' selected':'')+'>'+esc(x.t)+'</option>'}).join(''):'<option value="">اول یک جواب ذخیره کن</option>'}
+function pdCollect(){var k=$('pdSrc').value,d=load(),its=[],ttl='';
+ if(k==='cur'){its=[{w:curW()||'word',p:$('ans').value}];ttl=curW()}
+ else if(k.indexOf('f:')===0){var f=k.slice(2);its=d.items.filter(function(x){return x.f===f}).reverse();ttl=f}
+ else if(k.indexOf('i:')===0){var x=d.items.filter(function(i){return i.id===k.slice(2)})[0];if(x){its=[x];ttl=x.w}}
+ return{its:its,ttl:$('pdTitle').value.trim()||ttl||'Sense Examples'}}
+function pdBody(c,fs){var h='<h2 style="unicode-bidi:plaintext">'+esc(c.ttl)+'</h2>';c.its.forEach(function(x,n){h+=(c.its.length>1?'<div class="blk"><div class="wd">'+esc(x.w)+'</div></div>':'')+mdDoc(x.w,x.p)});return h}
+function pdCss(fs){return PCSS.split('FS').join(fs)}
+$('pdPv').onclick=function(){var c=pdCollect();if(!c.its.length)return ts('اول یک جواب انتخاب کن');var fs=$('pdFs').value;var v=$('pv');v.style.display='block';v.innerHTML='<style>'+pdCss(fs).replace(/\.pp/g,'#pv .pp')+'</style><div class="pp">'+pdBody(c,fs)+'</div>'};
+function u8(str){var a=new Uint8Array(str.length);for(var i=0;i<str.length;i++)a[i]=str.charCodeAt(i)&255;return a}
+function cat(arr){var n=0;arr.forEach(function(a){n+=a.length});var o=new Uint8Array(n),p=0;arr.forEach(function(a){o.set(a,p);p+=a.length});return o}
+function makePdf(jpgs){ /* jpgs: [{bytes,w,h}] */ var parts=[],off=[],pos=0;function add(x){var a=typeof x==='string'?u8(x):x;parts.push(a);pos+=a.length}
+ function obj(n,body){off[n]=pos;add(n+' 0 obj\n');add(body);add('\nendobj\n')}
+ add('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n');var N=jpgs.length,kids=[];for(var i=0;i<N;i++)kids.push((4+i*3)+' 0 R');
+ obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+N+' >>');obj(3,'<< /Producer (Sense Examples) >>');
+ jpgs.forEach(function(j,i){var pg=4+i*3,im=5+i*3,ct=6+i*3;
+  obj(pg,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 '+im+' 0 R >> >> /Contents '+ct+' 0 R >>');
+  off[im]=pos;add(im+' 0 obj\n<< /Type /XObject /Subtype /Image /Width '+j.w+' /Height '+j.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+j.bytes.length+' >>\nstream\n');add(j.bytes);add('\nendstream\nendobj\n');
+  var cs='q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';obj(ct,'<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream')});
+ var total=4+N*3,xr=pos;add('xref\n0 '+total+'\n0000000000 65535 f \n');for(var k=1;k<total;k++)add(('0000000000'+off[k]).slice(-10)+' 00000 n \n');
+ add('trailer\n<< /Size '+total+' /Root 1 0 R /Info 3 0 R >>\nstartxref\n'+xr+'\n%%EOF');return new Blob([cat(parts)],{type:'application/pdf'})}
+function svgImg(html,W,H){return new Promise(function(res,rej){var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'"><foreignObject x="0" y="0" width="'+W+'" height="'+H+'">'+html+'</foreignObject></svg>';var im=new Image();im.onload=function(){res(im)};im.onerror=function(){rej(new Error('render'))};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)})}
+function buildPdf(c,fs,prog){var W=720,PH=Math.round(W*297/210),TOP=62,BOT=54,SIDE=44,CH=PH-TOP-BOT,SC=2,css='<style>'+pdCss(fs)+'</style>',body=pdBody(c,fs);
+ var root=document.createElement('div');root.style.cssText='position:fixed;left:-99999px;top:0;width:'+(W-2*SIDE)+'px;background:#fff';root.innerHTML=css+'<div class="pp">'+body+'</div>';document.body.appendChild(root);
+ var pp=root.querySelector('.pp'),base=pp.getBoundingClientRect().top,blocks=[].slice.call(pp.children).map(function(e){var r=e.getBoundingClientRect();return{t:r.top-base,b:r.bottom-base+14}}),total=pp.scrollHeight;document.body.removeChild(root);
+ var starts=[0],st=0;blocks.forEach(function(b){if(b.b-st>CH){if(b.t>st+20){st=b.t;starts.push(st)}while(b.b-st>CH&&b.t<=st+CH){st+=CH;if(st<b.b)starts.push(st);else break}}});
+ var NP=starts.length,out=[],chain=Promise.resolve();
+ starts.forEach(function(s0,i){chain=chain.then(function(){prog('صفحه '+(i+1)+' از '+NP+'…');
+  var html='<div xmlns="http://www.w3.org/1999/xhtml" style="width:'+W+'px;height:'+PH+'px;background:#fff;position:relative;overflow:hidden">'+css
+   +'<div style="position:absolute;top:18px;left:'+SIDE+'px;right:'+SIDE+'px;font:700 11px Arial,sans-serif;color:#9a7a2a;border-bottom:1px solid #d9c48a;padding-bottom:4px;direction:ltr;display:flex;justify-content:space-between"><span>English Hub · Sense Examples</span><span>'+esc(c.ttl)+'</span></div>'
+   +'<div style="position:absolute;top:'+TOP+'px;left:'+SIDE+'px;width:'+(W-2*SIDE)+'px;height:'+CH+'px;overflow:hidden"><div class="pp" style="margin-top:-'+s0+'px;width:'+(W-2*SIDE)+'px">'+body+'</div></div>'
+   +'<div style="position:absolute;bottom:16px;left:0;right:0;text-align:center;font:700 11px Arial,sans-serif;color:#9a7a2a">'+(i+1)+' / '+NP+'</div></div>';
+  return svgImg(html,W,PH).then(function(im){var cv=document.createElement('canvas');cv.width=W*SC;cv.height=PH*SC;var g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(im,0,0,cv.width,cv.height);
+   var b64=cv.toDataURL('image/jpeg',0.9).split(',')[1],bin=atob(b64),a=new Uint8Array(bin.length);for(var k=0;k<bin.length;k++)a[k]=bin.charCodeAt(k);out.push({bytes:a,w:cv.width,h:cv.height})})})});
+ return chain.then(function(){return makePdf(out)})}
+var LASTPDF=null;
+function runPdf(after){var c=pdCollect();if(!c.its.length)return ts('اول یک جواب انتخاب کن');var fs=$('pdFs').value;$('pdSt').textContent='در حال ساخت PDF…';
+ var go=function(){buildPdf(c,fs,function(t){$('pdSt').textContent=t}).then(function(blob){var nm=(c.ttl||'sense-examples').replace(/[^\w\u0600-\u06FF-]+/g,'_').slice(0,40)+'.pdf';LASTPDF={blob:blob,name:nm};$('pdSt').textContent='✅ آماده شد: '+nm+' ('+Math.round(blob.size/1024)+' KB)';after(LASTPDF)}).catch(function(e){$('pdSt').textContent='ساخت PDF ناموفق بود؛ دکمهٔ پیش‌نمایش را بزن و از منوی Chrome گزینهٔ Share/Print را بگیر.'})};
+ (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(go,go)}
+function dl(f){var a=document.createElement('a');a.href=URL.createObjectURL(f.blob);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(function(){a.remove();URL.revokeObjectURL(a.href)},4000)}
+$('pdMk').onclick=function(){runPdf(function(f){dl(f);ts('📄 PDF ذخیره شد (پوشهٔ Downloads)')})};
+$('pdSh').onclick=function(){runPdf(function(f){try{var file=new File([f.blob],f.name,{type:'application/pdf'});if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:f.name}).catch(function(){})}else{dl(f);ts('این مرورگر اشتراک فایل را پشتیبانی نمی‌کند؛ PDF دانلود شد')}}catch(e){dl(f)}})};
+
 (function(){try{var l=JSON.parse(localStorage.getItem('wfhub_lastw')||'null');if(l&&l.w)$('w').value=String(l.w).toLowerCase()}catch(e){}draw()})();
 </script></body></html>
