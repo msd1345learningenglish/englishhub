@@ -1183,7 +1183,7 @@ html[dir=ltr] .ac-g,html[dir=ltr] .lib-cap{direction:ltr}
     <div class="header-logo">
       <h1>Learning English</h1>
       <div class="sub">YOUR ENGLISH JOURNEY</div>
-      <a id="trkLink" href="Study-Tracker.html" style="display:inline-block;margin-top:4px;padding:3px 12px;border:1px solid rgba(230,190,103,.6);border-radius:99px;color:#f6e7bd;font:600 11.5px Vazirmatn,Tahoma,sans-serif;text-decoration:none;background:rgba(230,190,103,.1)">📊 ردیاب مطالعه</a>
+      <a id="trkLink" href="Study-Tracker.html" style="display:none;margin-top:4px;padding:3px 12px;border:1px solid rgba(230,190,103,.6);border-radius:99px;color:#f6e7bd;font:600 11.5px Vazirmatn,Tahoma,sans-serif;text-decoration:none;background:rgba(230,190,103,.1)">📊 گزارش زان</a>
     </div>
 
     <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a6"/><stop offset=".55" stop-color="#e6be67"/><stop offset="1" stop-color="#b9862a"/></linearGradient></defs></svg>
@@ -1259,6 +1259,14 @@ html[dir=ltr] .ac-g,html[dir=ltr] .lib-cap{direction:ltr}
     <div class="nav-item" data-g="set" onclick="openSet()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       تنظیمات
+    </div>
+    <div class="nav-item" id="navTrk" onclick="this.classList.add('active');setTimeout(function(){location.href='Study-Tracker.html'},120)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>
+      ردیاب
+    </div>
+    <div class="nav-item" id="navSen" onclick="this.classList.add('active');setTimeout(function(){location.href='Sense-Examples.html'},120)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.4L12 15l-1.9-4.6L5.5 9l4.6-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>
+      مثال معانی
     </div>
   </div>
   
@@ -1466,7 +1474,7 @@ document.querySelectorAll('.sndbtns button').forEach(function(b){b.addEventListe
  'سفر واژه‌ها':'Learn new words','ریشه و شکل‌ها':'Roots & forms','مرور کلمه‌ها':'Review words','تصویر و معنی':'Picture & meaning',
  'اسلنگ و اصطلاحات':'Slang & Idioms','متن و تصویر':'Text & image','تمرین جمله‌سازی':'Sentence Practice','تمرین گفتار':'Speaking Practice',
  'استودیوی PDF':'PDF Studio','PDF زیبای A4 درس':'Beautiful A4 lesson PDF','ترجمهٔ کلمه‌به‌کلمه':'Word-by-word translation',
- 'خانه':'Home','تمرین‌ها':'Practice','تنظیمات':'Settings','⚙️ تنظیمات':'⚙️ Settings','📊 وضعیت حافظهٔ مشترک':'📊 Shared memory status',
+ 'خانه':'Home','ردیاب':'Tracker','مثال معانی':'Senses','تمرین‌ها':'Practice','تنظیمات':'Settings','⚙️ تنظیمات':'⚙️ Settings','📊 وضعیت حافظهٔ مشترک':'📊 Shared memory status',
  '💾 پشتیبان‌گیری و بازیابی':'💾 Backup & Restore',
  'همهٔ کلمه‌ها، جعبه‌ها و تنظیمات هر پنج بخش در یک فایل. هفته‌ای یک بار بگیر.':'All words, boxes and settings of all five sections in one file. Make one once a week.',
  'فایل‌های رسانه (حجیم) هم شامل شود':'Include media files (large)','💾 ساخت فایل پشتیبان':'💾 Create backup file','📂 بازیابی از فایل':'📂 Restore from file',

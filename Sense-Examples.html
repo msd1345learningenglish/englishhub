@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>مثال معانی کلمه</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070d22;--card:#101a3a;--line:rgba(230,190,103,.45);--gold:#e6be67;--gb:#ffe9a6;--tx:#eaf0ff;--mut:#9fb0d6}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:radial-gradient(ellipse at 50% 0,#14234f,#070d22 70%);color:var(--tx);font:400 14px/1.8 Vazirmatn,Tahoma,sans-serif;min-height:100vh;padding:14px 14px 40px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+h1{margin:0;font-size:18px;color:var(--gb)}
+a.back{color:var(--gb);text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:3px 12px;font-size:12px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;margin:10px 0}
+.box h2{margin:0 0 6px;font-size:14px;color:var(--gold)}
+input,select,textarea{width:100%;background:#0a1230;border:1px solid var(--line);border-radius:12px;color:var(--tx);font:inherit;padding:8px 10px}
+textarea{min-height:110px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:132px;overflow:auto}
+.chip{border:1px solid var(--line);border-radius:99px;padding:1px 11px;background:rgba(230,190,103,.08);color:var(--gb);cursor:pointer;font:600 13px Vazirmatn,sans-serif;direction:ltr}
+.chip.on{background:var(--gold);color:#2a1a02}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+button.b{border:1px solid var(--line);background:rgba(230,190,103,.1);color:var(--gb);border-radius:12px;padding:6px 12px;font:600 13px Vazirmatn,sans-serif;cursor:pointer}
+button.g{background:linear-gradient(180deg,#f1d489,#c79a3b);color:#2a1a02;border-color:#ffe29a}
+.fh{display:flex;justify-content:space-between;align-items:center;cursor:pointer;padding:6px 2px;border-bottom:1px solid rgba(230,190,103,.2);color:var(--gb);font-weight:700}
+.it{background:#0a1230;border:1px solid rgba(230,190,103,.25);border-radius:12px;padding:8px 10px;margin:8px 0}
+.it .w{color:var(--gold);font-weight:800;direction:ltr;text-align:left}
+.it .p{white-space:pre-wrap;font-size:13px;margin-top:4px;max-height:220px;overflow:auto}
+mark{background:rgba(230,190,103,.35);color:#fff;border-radius:4px;padding:0 2px}
+.mut{color:var(--mut);font-size:12px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000c;color:#fff;padding:8px 16px;border-radius:99px;font-size:13px;display:none;z-index:9}
+</style></head><body>
+<div class="top"><h1>✨ مثال معانی کلمه</h1><a class="back" href="index.html">‹ خانه</a></div>
+
+<div class="box"><h2>۱) کلمه را انتخاب کن یا بنویس</h2>
+<input id="w" dir="ltr" placeholder="مثلاً: linger" autocomplete="off" autocapitalize="off">
+<div class="mut" style="margin-top:6px">کلمه‌های تو (آخرین کلمه، جعبهٔ کلاس و جعبه‌های برنامه‌ها):</div>
+<div class="chips" id="chips"></div></div>
+
+<div class="box"><h2>۲) پرامپت را بفرست به هوش مصنوعی</h2>
+<textarea id="pr" dir="ltr" readonly></textarea>
+<div class="row"><button class="b g" id="cp">📋 کپی پرامپت</button>
+<button class="b" data-ai="chatgpt">ChatGPT 🤖</button><button class="b" data-ai="claude">Claude ☁️</button><button class="b" data-ai="gemini">Gemini ✨</button><button class="b" data-ai="deepseek">DeepSeek 🐋</button></div>
+<div class="mut" style="margin-top:6px">پرامپت کپی می‌شود و بعد AI باز می‌شود؛ اگر متن خودکار وارد نشد، Paste کن.</div></div>
+
+<div class="box"><h2>۳) جواب را اینجا بچسبان و در پوشه ذخیره کن</h2>
+<textarea id="ans" placeholder="جواب AI را اینجا Paste کن"></textarea>
+<div class="row" style="align-items:center"><select id="fo" style="flex:1"></select><button class="b" id="nf">➕ پوشهٔ جدید</button></div>
+<div class="row" id="nfr" style="display:none"><input id="nfi" placeholder="نام پوشه" style="flex:1"><button class="b g" id="nfo">ساخت</button></div>
+<div class="row"><button class="b g" id="sv">💾 ذخیره در پوشه</button></div></div>
+
+<div class="box"><h2>📁 آرشیو من</h2><div id="arc"></div></div>
+<div class="toast" id="ts"></div>
+<script>
+var PRT="You are a professional American English teacher for a Persian-speaking A2–B1 learner.\n\nTarget word: \"[INSERT WORD]\"\n\nYour task is to teach the target word through natural, everyday American English examples, covering its different meanings and uses.\n\nPART 1 — EXAMPLE SENTENCES\n\n1. Write 6–9 short, natural American English example sentences.\n2. Each sentence must demonstrate a clearly different meaning or usage of the target word.\n3. Cover all its main meanings and parts of speech that are genuinely used in modern American English.\n4. Do not repeat the same meaning in different sentences just to increase the number of examples.\n5. Use the target word in bold every time it appears.\n6. Number every example clearly.\n7. Keep enough visual spacing between examples to make the lesson easy to read on a mobile phone.\n\nPART 2 — FORMAT OF EACH EXAMPLE\n\nFor EVERY example, follow this exact structure:\n\n[Number]. [Short Persian title describing the meaning]\n\nEnglish:\nWrite the complete natural American English sentence. Highlight the target word in bold.\n\nترجمه محاوره‌ای:\nTranslate the sentence into fluent, natural, everyday Iranian Persian.\n\nImportant translation rules:\n\n- Never translate word for word.\n- Preserve the original meaning, tone, intention and context.\n- Use natural Iranian conversational expressions.\n- Avoid stiff, literary, artificial or machine-translated Persian.\n\nتوضیح:\nExplain in simple Persian exactly what the target word means in this particular sentence.\nExplain the context and why the word is used this way.\nClearly distinguish this meaning from the other meanings of the target word.\nKeep the explanation short, practical and understandable for an A2–B1 learner.\n\nSeparate every example with a horizontal divider.\n\nPART 3 — SUMMARY OF MEANINGS\n\nAfter all examples, create a section titled:\n\nجمع‌بندی معانی [TARGET WORD]\n\nProvide a clean, readable table with these columns:\n\nکاربرد انگلیسی| معنی طبیعی فارسی\nEnglish usage| Persian meaning\n\nInclude all the main meanings covered in the examples.\n\nPART 4 — GRAMMAR NOTES\n\nCreate a final section titled:\n\nنکته گرامری\n\nExplain briefly in simple Persian:\n\n- Part of speech (verb, noun, adjective, etc.).\n- Base form of the word.\n- Third-person singular form, if applicable.\n- Past form, if applicable.\n- -ing form, if applicable.\n- Important grammatical patterns and prepositions that commonly accompany the word.\n\nGive short English examples with Persian translations where useful.\n\nAt the end, add one important learning note explaining whether the target word has other parts of speech or whether all the demonstrated uses belong to the same part of speech.\n\nPRESENTATION AND QUALITY RULES\n\n- Use clear numbered examples.\n- Use bold formatting for the target word in every English sentence.\n- Use horizontal dividers between examples.\n- Use visually organized headings and sufficient spacing.\n- Keep the entire lesson mobile-friendly and easy to scan.\n- Use accurate, contemporary American English, not British or outdated expressions.\n- Choose examples that sound like things Americans actually say or write.\n- Do not invent meanings that the word does not genuinely have.\n- Do not confuse a different grammatical construction with a different part of speech.\n- Cover the main meanings comprehensively without unnecessary repetition.\n- Persian explanations must be simple, accurate and natural.\n\nDo not include an introduction, greeting, conclusion, or unrelated commentary. Start directly with the target word and its examples.";
+var K='wfhub_para_v2',OPEN={};
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function ts(t){var e=$('ts');e.textContent=t;e.style.display='block';clearTimeout(ts.t);ts.t=setTimeout(function(){e.style.display='none'},2000)}
+function today(){try{return new Date().toLocaleDateString('fa-IR-u-ca-persian',{year:'numeric',month:'2-digit',day:'2-digit'})}catch(e){return new Date().toISOString().slice(0,10)}}
+function load(){var d=null;try{d=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}if(!d||typeof d!=='object')d={folders:[],items:[],cur:''};d.folders=d.folders||[];d.items=d.items||[];
+ try{var o=JSON.parse(localStorage.getItem('wfhub_para_v1')||'{}');if(!d.__m1){Object.keys(o).forEach(function(w){if(o[w]&&o[w].p)d.items.push({id:'m'+w,w:w,p:o[w].p,f:'بدون پوشه',t:o[w].t||0})});if(d.items.length&&d.folders.indexOf('بدون پوشه')<0)d.folders.push('بدون پوشه');d.__m1=1}}catch(e){}return d}
+function save(d){try{localStorage.setItem(K,JSON.stringify(d))}catch(e){}}
+function prompt_(w){return PRT.split('[INSERT WORD]').join(w).split('[TARGET WORD]').join(String(w).toUpperCase())}
+function words(){var out=[],seen={};function add(w){w=String(w||'').toLowerCase().trim();if(w&&/^[a-z][a-z'’\- ]*$/.test(w)&&!seen[w]){seen[w]=1;out.push(w)}}
+ try{var l=JSON.parse(localStorage.getItem('wfhub_lastw')||'null');if(l)add(l.w)}catch(e){}
+ try{var r=JSON.parse(localStorage.getItem('wf_recent')||'[]');r.forEach(add)}catch(e){}
+ try{var b=JSON.parse(localStorage.getItem('acad_box_v1')||'{}');Object.keys(b.items||{}).forEach(add)}catch(e){}
+ try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k.indexOf('wfhub_led_')===0){var j=JSON.parse(localStorage.getItem(k)||'{}');(j.items||[]).forEach(function(x){add(x.w)})}else if(k.indexOf('vocabBox_')===0){JSON.parse(localStorage.getItem(k)||'[]').forEach(function(x){add(x.word)})}}}catch(e){}
+ return out}
+function curW(){return $('w').value.toLowerCase().trim()}
+function draw(){var w=curW();$('pr').value=w?prompt_(w):'اول یک کلمه انتخاب کن یا بنویس…';
+ var all=words(),h='';all.slice(0,200).forEach(function(x){h+='<span class="chip'+(x===w?' on':'')+'" data-w="'+esc(x)+'">'+esc(x)+'</span>'});$('chips').innerHTML=h||'<span class="mut">هنوز کلمه‌ای ذخیره نشده؛ بالا تایپ کن.</span>';
+ var d=load(),sel=$('fo'),cv=sel.value||d.cur||today();var fs=d.folders.slice();if(fs.indexOf(cv)<0)fs.push(cv);
+ sel.innerHTML=fs.map(function(f){return'<option'+(f===cv?' selected':'')+'>'+esc(f)+'</option>'}).join('');
+ drawArc()}
+function hl(t,w){var h=esc(String(t).replace(/\*\*/g,''));try{h=h.replace(new RegExp('\\b('+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'[a-z]{0,4})','ig'),'<mark>$1</mark>')}catch(e){}return h}
+function drawArc(){var d=load(),h='';if(!d.items.length&&!d.folders.length){$('arc').innerHTML='<div class="mut">هنوز چیزی ذخیره نشده.</div>';return}
+ d.folders.forEach(function(f){var its=d.items.filter(function(x){return x.f===f}),op=OPEN[f];h+='<div class="fh" data-f="'+esc(f)+'"><span>📁 '+esc(f)+' ('+its.length+')</span><span>'+(op?'▲':'▼')+'</span></div>';
+  if(op){if(!its.length)h+='<div class="mut" style="padding:6px">خالی است. <button class="b" data-rf="'+esc(f)+'">حذف پوشه</button></div>';
+   its.forEach(function(x){h+='<div class="it"><div class="w">'+esc(x.w)+'</div><div class="p">'+hl(x.p,x.w)+'</div><div class="row"><button class="b" data-c="'+esc(x.id)+'">📋 کپی</button><button class="b" data-m="'+esc(x.id)+'">↪ انتقال</button><button class="b" data-d="'+esc(x.id)+'">🗑</button></div></div>'})}});
+ $('arc').innerHTML=h}
+function copy(t){return new Promise(function(res){function fb(){try{var a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0;top:0';document.body.appendChild(a);a.focus();a.select();var ok=document.execCommand('copy');a.remove();res(!!ok)}catch(e){res(false)}}try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){res(true)},fb);else fb()}catch(e){fb()}})}
+$('w').oninput=draw;
+$('chips').onclick=function(e){var c=e.target.closest('.chip');if(c){$('w').value=c.dataset.w;draw();try{window.scrollTo({top:$('pr').offsetTop-20,behavior:'smooth'})}catch(x){}}};
+$('cp').onclick=function(){if(!curW())return ts('اول کلمه را انتخاب کن');copy($('pr').value).then(function(ok){ts(ok?'📋 پرامپت کپی شد':'کپی نشد؛ متن را نگه‌دار و کپی کن')})};
+document.querySelectorAll('[data-ai]').forEach(function(b){b.onclick=function(){var w=curW();if(!w)return ts('اول کلمه را انتخاب کن');var t=$('pr').value,a=b.dataset.ai;
+ copy(t).then(function(){var u=a==='chatgpt'?'https://chatgpt.com/?q='+encodeURIComponent(t):a==='claude'?'https://claude.ai/new?q='+encodeURIComponent(t):a==='gemini'?'https://gemini.google.com/app':'https://chat.deepseek.com/';ts('📋 کپی شد؛ AI باز می‌شود');window.open(u,'_blank')})}});
+$('nf').onclick=function(){$('nfr').style.display='flex';$('nfi').focus()};
+$('nfo').onclick=function(){var n=$('nfi').value.trim();if(!n)return;var d=load();if(d.folders.indexOf(n)<0)d.folders.push(n);d.cur=n;save(d);$('nfi').value='';$('nfr').style.display='none';$('fo').value=n;draw();$('fo').value=n;ts('📁 پوشه ساخته شد')};
+$('sv').onclick=function(){var w=curW(),a=$('ans').value.trim(),f=$('fo').value;if(!w)return ts('کلمه را انتخاب کن');if(!a)return ts('اول جواب AI را Paste کن');var d=load();if(d.folders.indexOf(f)<0)d.folders.push(f);d.items.unshift({id:'i'+Date.now(),w:w,p:a,f:f,t:Date.now()});d.cur=f;save(d);OPEN[f]=1;$('ans').value='';draw();ts('💾 در پوشهٔ «'+f+'» ذخیره شد')};
+$('arc').onclick=function(e){var t=e.target,d=load();
+ var fh=t.closest('.fh');if(fh&&!t.closest('button')){var f=fh.dataset.f;OPEN[f]=!OPEN[f];return drawArc()}
+ if(t.dataset.c){var x=d.items.filter(function(i){return i.id===t.dataset.c})[0];if(x)copy(x.p).then(function(ok){ts(ok?'📋 کپی شد':'کپی نشد')})}
+ else if(t.dataset.d){d.items=d.items.filter(function(i){return i.id!==t.dataset.d});save(d);drawArc()}
+ else if(t.dataset.rf){d.folders=d.folders.filter(function(f){return f!==t.dataset.rf});save(d);drawArc()}
+ else if(t.dataset.m){var x2=d.items.filter(function(i){return i.id===t.dataset.m})[0];if(!x2)return;var opts=d.folders.filter(function(f){return f!==x2.f});if(!opts.length)return ts('اول یک پوشهٔ دیگر بساز');
+  var s=document.createElement('select');s.innerHTML='<option value="">انتقال به…</option>'+opts.map(function(f){return'<option>'+esc(f)+'</option>'}).join('');t.parentNode.replaceChild(s,t);s.onchange=function(){if(!s.value)return;x2.f=s.value;save(d);OPEN[s.value]=1;drawArc();ts('↪ منتقل شد')}}};
+(function(){try{var l=JSON.parse(localStorage.getItem('wfhub_lastw')||'null');if(l&&l.w)$('w').value=String(l.w).toLowerCase()}catch(e){}draw()})();
+</script></body></html>
