@@ -295,3 +295,23 @@ setInterval(function(){try{if(typeof window.__wfPin!=='function'&&!(window.ML&&t
 for(var i=0;i<ws.length;i++){if(ws[i]===window)continue;var w=cur(ws[i]);if(!w)continue;seen=true;if(w.length>1&&w!==last){if(pub(w))last=w}break}
 if(!seen)last=''}catch(e){}},600);
 })();
+
+/* ===== NAVTRK v1: on the home page the study-tracker chip (under the title) was hard to reach; it now also lives in the bottom bar as a 4th item, same look as the others. The original chip is hidden, not deleted ===== */
+(function(){
+if(window.__NAVTRK)return;window.__NAVTRK=1;
+var tries=0;
+function build(){
+ var nb=document.querySelector('.nav-bar'),hl=document.querySelector('.header-logo');
+ if(!nb||!hl)return tries++<40;
+ if(document.getElementById('navTrk'))return false;
+ var el=hl.querySelector('a[href*="Study-Tracker"]')||hl.querySelector('#trkLink');
+ if(!el){var c=hl.querySelectorAll('a,button');for(var i=0;i<c.length;i++){if(/ردیاب|گزارش زان|Tracker/i.test(c[i].textContent||'')){el=c[i];break}}}
+ if(!el)return tries++<40;
+ var first=nb.querySelector('.nav-item'),en=first&&/^\s*[A-Za-z]/.test(first.textContent||'');
+ var d=document.createElement('div');d.className='nav-item';d.id='navTrk';
+ d.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>'+(en?'Tracker':'ردیاب');
+ d.onclick=function(){try{el.click()}catch(e){location.href='Study-Tracker.html'}};
+ nb.appendChild(d);el.style.display='none';return false}
+function run(){try{if(build()){setTimeout(run,300)}}catch(e){}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
+})();
