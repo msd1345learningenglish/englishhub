@@ -2463,4 +2463,114 @@ if(hm){var t=document.createElement('button');t.id='vfTg';t.type='button';t.styl
  t.onclick=function(){if(!confirm(on()?'به چیدمان کلاسیک برگردم؟':'چیدمان ویدیو بزرگ روشن شود؟'))return;try{localStorage.setItem(KEY,on()?'0':'1')}catch(e){}location.reload()};hm.appendChild(t)}
 })();
 </script>
+<style id="tvSub2Css">
+#wfLvOv .bd{padding:0 0 90px}
+#wfLvOv .bd>.card,#wfLvOv .bd>.st,#wfLvOv .bd>#lvList{margin-left:12px;margin-right:12px}
+#wfLvOv .bd>#lvList{padding-top:4px}
+#wfLvOv .pbox{position:relative;top:auto;margin:0 0 10px;padding:6px 6px 10px;border-radius:0 0 16px 16px;border-width:0 0 2px 0}
+#wfLvOv .pbox>.row{padding:2px 4px}
+#wfLvOv .pbox #lvMedia video,#wfLvOv .pbox .ytframe{margin-top:4px;border-radius:8px}
+#wfLvOv .subtools,#wfLvOv #lvTx,#wfLvOv #lvSend,#wfLvOv #lvSubMsg{display:none!important}
+#wfLvOv #lvCaption{margin:8px 0 0;height:74px;min-height:0;overflow:hidden;box-sizing:border-box;padding:6px 10px;font:700 18px/1.45 Arial,Tahoma,sans-serif;display:block;border-color:#3a4d80;border-radius:12px 12px 0 0}
+#wfLvOv #lvCaption:empty::before{content:"English subtitle…";color:#6f82b3;font-weight:400;font-size:15px}
+#wfLvOv #tvFa{height:66px;overflow:hidden;box-sizing:border-box;padding:5px 10px;background:#0c1630;border:1px solid #3a4d80;border-top:1px dashed #3a4d80;border-radius:0 0 12px 12px;color:#ffe29a;font:700 16.5px/1.6 Vazirmatn,Tahoma,sans-serif;direction:rtl;text-align:center}
+#wfLvOv #tvFa.ph{color:#6f82b3;font-weight:400;font-size:14px}
+#wfLvOv #tvBtn{display:block;width:100%;margin:8px 0 0;padding:12px;font:800 15px Vazirmatn,Tahoma,sans-serif;border-radius:12px;background:linear-gradient(135deg,#ffd166,#f2a93b);color:#1f1600;border-color:#ffd166}
+#wfLvOv #tvBtn.on{background:#124532;color:#8effc1;border-color:#3fbf7a}
+#wfLvOv #tvAct{display:flex;gap:6px;margin-top:6px}
+#wfLvOv #tvAct button{flex:1;padding:9px 4px;font-size:12.5px}
+#wfLvOv #tvHist{margin-top:6px;border:1px solid #2b3a67;border-radius:12px;background:#0c1630}
+#wfLvOv #tvHist summary{padding:9px 12px;font-weight:700;font-size:13px;color:#cbd5e1;cursor:pointer}
+#wfLvOv #tvHL{max-height:190px;overflow:auto;padding:0 10px 8px}
+#wfLvOv #tvHL .hi{padding:6px 0;border-top:1px solid #1e2a4a}
+#wfLvOv #tvHL .e{direction:ltr;text-align:left;font:15px/1.5 Arial,sans-serif;color:#eaf0ff}
+#wfLvOv #tvHL .f{direction:rtl;text-align:right;font:14px/1.7 Vazirmatn,Tahoma,sans-serif;color:#ffe29a}
+#wfLvOv #tvHBar{padding:0 10px 10px}
+#wfLvOv #tvHBar button{width:100%;padding:8px;font-size:12.5px}
+#wfLvOv #tvMore{display:block;width:100%;margin-top:8px;padding:8px;font-size:12.5px;background:#101a31;border-color:#344675;color:#b9c8ef}
+#wfLvOv #tvMsg{font-size:12px;color:#9fb0d8;margin-top:6px;min-height:16px;line-height:1.6;text-align:center}
+</style>
+<script id="tvSub2">
+(function(){
+function $(i){return document.getElementById(i)}
+var iv=setInterval(function(){if($('wfLvOv')&&$('lvCaption')&&$('lvCC')){clearInterval(iv);init()}},200);
+function init(){
+if($('tvBtn'))return;
+var cap=$('lvCaption'),box=$('lvBox');
+var btn=document.createElement('button');btn.id='tvBtn';btn.type='button';btn.textContent='💬 فعال کردن زیرنویس';
+var fa=document.createElement('div');fa.id='tvFa';fa.className='ph';fa.textContent='ترجمهٔ فارسی اینجا می‌آید…';
+var act=document.createElement('div');act.id='tvAct';
+act.innerHTML='<button type="button" id="tvCp">📋 کپی</button><button type="button" id="tvFl">🎴 به فلش‌کارت</button><button type="button" id="tvAn">📖 تحلیل جمله</button>';
+var hist=document.createElement('details');hist.id='tvHist';
+hist.innerHTML='<summary>📜 خط‌های قبلی (برای کپی)</summary><div id="tvHL"></div><div id="tvHBar"><button type="button" id="tvCpAll">📋 کپی همهٔ خط‌ها (انگلیسی + فارسی)</button></div>';
+var msg=document.createElement('div');msg.id='tvMsg';
+cap.parentNode.insertBefore(btn,cap);
+cap.parentNode.insertBefore(fa,cap.nextSibling);
+fa.parentNode.insertBefore(act,fa.nextSibling);
+act.parentNode.insertBefore(hist,act.nextSibling);
+hist.parentNode.insertBefore(msg,hist.nextSibling);
+/* word-catch collapsed */
+var wbox=$('lvW')&&$('lvW').parentNode&&$('lvW').parentNode.parentNode;
+if(wbox){wbox.style.display='none';var mb=document.createElement('button');mb.id='tvMore';mb.type='button';mb.textContent='✍️ تایپ کلمه یا جمله‌ای که شنیدم';wbox.parentNode.insertBefore(mb,wbox);mb.onclick=function(){var o=wbox.style.display==='none';wbox.style.display=o?'':'none';mb.textContent=o?'⬆️ بستن':'✍️ تایپ کلمه یا جمله‌ای که شنیدم'}}
+var on=false,curEn='',curFa='',H=[],tmr=0,fbT=0,got=0,lastCommit='',lastT=0,tseq=0;
+function say(t){msg.textContent=t||''}
+function norm(){var d=document.createElement('div');d.innerHTML=cap.innerHTML.replace(/<br\s*\/?>/gi,' ');return d.textContent.replace(/\s+/g,' ').trim()}
+function tr(t){return new Promise(function(res,rej){
+ var u='https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=fa&dt=t&q='+encodeURIComponent(t);
+ fetch(u).then(function(r){return r.json()}).then(function(j){var o=(j[0]||[]).map(function(x){return x[0]}).join('');if(!o)throw 0;res(o)}).catch(function(){
+  fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(t)+'&langpair=en|fa').then(function(r){return r.json()}).then(function(j){var o=j&&j.responseData&&j.responseData.translatedText;if(!o)throw 0;res(o)}).catch(rej)})})}
+function renderHist(){var h='';for(var i=H.length-1;i>=0;i--){h+='<div class="hi"><div class="e"></div><div class="f"></div></div>'}
+ var L=$('tvHL');L.innerHTML=h;var items=L.querySelectorAll('.hi');for(var k=0;k<items.length;k++){var it=H[H.length-1-k];items[k].querySelector('.e').textContent=it.en;items[k].querySelector('.f').textContent=it.fa||'…'}}
+function commit(en){
+ var now=Date.now();
+ if(!en||en===lastCommit)return;
+ got++;
+ var grow=lastCommit&&en.indexOf(lastCommit)===0&&now-lastT<4000;
+ lastCommit=en;lastT=now;curEn=en;
+ var item;
+ if(grow&&H.length){item=H[H.length-1];item.en=en;item.fa=''}else{item={en:en,fa:''};H.push(item);if(H.length>60)H.shift()}
+ renderHist();
+ var my=++tseq;fa.className='ph';fa.textContent='… در حال ترجمه';
+ tr(en).then(function(f){item.fa=f;if(my===tseq){curFa=f;fa.className='';fa.textContent=f}renderHist()}).catch(function(){if(my===tseq){curFa='';fa.className='ph';fa.textContent='ترجمه در دسترس نیست (اینترنت؟) — با دکمهٔ «کپی» جمله را ببر'}})
+}
+new MutationObserver(function(){if(!on)return;clearTimeout(tmr);var t=norm();if(!t)return;tmr=setTimeout(function(){commit(norm())},420)}).observe(cap,{childList:true,subtree:true,characterData:true});
+function cc(){var o=$('lvCC').options,r=null;for(var i=0;i<o.length;i++)if(String(o[i].value)!=='-1'){r=o[i];break}return r}
+function viaEmbedded(){var o=cc();if(!o)return false;$('lvCC').value=o.value;$('lvCC').dispatchEvent(new Event('change'));say('زیرنویس خود شبکه روشن شد…');return true}
+function viaAuto(){var a=$('lvAuto');if(a&&a.style.display!=='none'){if(!window.__lvAuto)a.click();say('🎙 زیرنویس خودکار (تشخیص گفتار) روشن شد؛ صدای دستگاه را بلند کن تا میکروفون بشنود. چند ثانیه تأخیر دارد.');return true}return false}
+function viaFile(){say('این شبکه زیرنویس ندارد و گوشی تشخیص گفتار ندارد؛ فایل SRT یا VTT همین برنامه را انتخاب کن.');$('lvSubFile').click()}
+function enable(){
+ on=true;got=0;btn.classList.add('on');btn.textContent='⏹ خاموش کردن زیرنویس';say('در حال جست‌وجوی زیرنویس…');
+ var tries=0;
+ (function poll(){if(!on)return;tries++;
+  if(got>0){return}
+  if(cc()&&!btn.__emb){btn.__emb=true;viaEmbedded();fbT=setTimeout(fallback,7000);return}
+  if(tries<6&&!cc()){fbT=setTimeout(poll,600);return}
+  if(!cc())fallback()})();
+}
+function fallback(){if(!on||got>0)return;if(!viaAuto())viaFile()}
+function disable(){on=false;btn.__emb=false;clearTimeout(fbT);clearTimeout(tmr);btn.classList.remove('on');btn.textContent='💬 فعال کردن زیرنویس';
+ try{$('lvSubOff').click()}catch(e){}try{if(window.__lvAuto)$('lvAuto').click()}catch(e){}
+ say('زیرنویس خاموش شد.')}
+btn.onclick=function(){on?disable():enable()};
+function copy(t,b){var ok=function(){var o=b.textContent;b.textContent='✓ کپی شد';setTimeout(function(){b.textContent=o},1200)};
+ function fb(){var ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');ok()}catch(e){}ta.remove()}
+ try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}}
+$('tvCp').onclick=function(){if(!curEn){say('هنوز زیرنویسی نیامده.');return}copy(curEn+(curFa?'\n'+curFa:''),this)};
+$('tvFl').onclick=function(){if(!curEn){say('هنوز زیرنویسی نیامده.');return}var w=$('lvW');w.value=curEn;$('lvGo').click();say('جمله برای معنی و فلش‌کارت فرستاده شد.')};
+$('tvAn').onclick=function(){if(!curEn){say('هنوز زیرنویسی نیامده.');return}if(window.WFSR){WFSR.open();var ta=$('srTa');if(ta){ta.value=curEn;var g=$('srGo');if(g)g.click()}}};
+$('tvCpAll').onclick=function(){if(!H.length)return;copy(H.map(function(x){return x.en+(x.fa?'\n'+x.fa:'')}).join('\n\n'),this)};
+
+function fit(el,mx,mn){var z=mx;el.style.fontSize=z+'px';while(z>mn&&el.scrollHeight>el.clientHeight+1){z-=0.5;el.style.fontSize=z+'px'}}
+function fitAll(){fit(cap,18,11);fit(fa,16.5,10.5)}
+new MutationObserver(fitAll).observe(cap,{childList:true,subtree:true,characterData:true});
+new MutationObserver(fitAll).observe(fa,{childList:true,characterData:true});
+setInterval(function(){if($('wfLvOv').style.display==='flex')fitAll()},1500);
+/* reset on new channel */
+var obsMedia=new MutationObserver(function(){var has=$('lvMedia').firstChild;if(!has&&on){disable()}});
+obsMedia.observe($('lvMedia'),{childList:true});
+$('lvStop').addEventListener('click',function(){if(on)disable();curEn=curFa='';lastCommit='';H=[];renderHist();fa.className='ph';fa.textContent='ترجمهٔ فارسی اینجا می‌آید…'});
+}
+})();
+</script>
+
 </body></html>

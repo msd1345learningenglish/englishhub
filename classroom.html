@@ -1461,5 +1461,32 @@ function walk(w,d,o){if(d>6)return;try{void w.document.body;o.push(w);for(var i=
 setInterval(function(){try{var f=document.getElementById('mf');if(!f||!f.contentWindow)return;var ws=[];walk(f.contentWindow,0,ws);
  ws.forEach(function(w){var d=w.document;if(!d.getElementById('practiceModal')||d.getElementById('acNoPin'))return;var st=d.createElement('style');st.id='acNoPin';st.textContent=CSS;(d.head||d.documentElement).appendChild(st)})}catch(e){}},500);
 })();</script>
+<style id="navIcons">
+.switch{gap:1px!important;padding:5px 5px!important;width:min(440px,calc(100% - 20px))!important}
+.switch button{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1 1 0!important;width:auto!important;min-width:0;padding:6px 1px!important;font-size:10.5px!important;font-weight:700;line-height:1.25;white-space:nowrap;color:#9aa9cf!important;border:1px solid transparent!important}
+.switch button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.switch button.on{color:#fff5cc!important;border:1px solid rgba(255,245,204,.78)!important}
+</style>
+<script id="navIconsJs">(function(){try{
+var P={
+cap:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.2V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.8"/><path d="M22 9v6"/>',
+bars:'<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>',
+cards:'<rect x="5" y="3" width="11" height="15" rx="2"/><path d="M8 21h9a2 2 0 0 0 2-2V8"/><path d="M10.5 8.5l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z"/>',
+home:'<path d="M3 10l9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V10z"/><path d="M9 22V13h6v9"/>',
+spk:'<path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>',
+spkoff:'<path d="M11 5L6 9H3v6h3l5 4z"/><path d="M16 9l5 6"/><path d="M21 9l-5 6"/>',
+mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4"/><path d="M8 22h8"/>',
+doc:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h6"/>',
+sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M4.9 4.9l1.4 1.4"/><path d="M17.7 17.7l1.4 1.4"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="M4.9 19.1l1.4-1.4"/><path d="M17.7 6.3l1.4-1.4"/>'};
+var map=[['[data-s="1"]','cap','کلاس'],['[data-s="3"]','bars','گزارش'],['#flHomeBtn','cards','فلش'],['#homeBtn','home','خانه'],['#sndBtn','spk','صدا'],['#vsBtn','mic','تلفظ'],['#pdfBtn','doc','PDF'],['#themeBtn','sun','پوسته']];
+var nav=document.querySelector('nav.switch');if(!nav)return;
+var sb=document.getElementById('sndBtn');var wasMuted=sb&&/🔇/.test(sb.textContent);
+map.forEach(function(m){var b=nav.querySelector(m[0]);if(!b)return;b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+P[m[1]]+'</svg><span>'+m[2]+'</span>'});
+if(sb){var sv=sb.querySelector('svg');function ic(mu){sv.innerHTML=mu?P.spkoff:P.spk}ic(wasMuted);
+Object.defineProperty(sb,'textContent',{configurable:true,get:function(){return ''},set:function(v){ic(/🔇/.test(String(v)))}})}
+}catch(e){}})();</script>
+<style id="tvHdr">body[data-tv="1"] #boxChip2,body[data-tv="1"] #mMore,body[data-tv="1"] #tmR,body[data-tv="1"] #homeBtn2,body[data-tv="1"] #sndBtn2,body[data-tv="1"] #vsBtn2,body[data-tv="1"] #pdfBtn2{display:none!important}</style>
+<script id="tvHdrJs">(function(){try{var f=document.getElementById('mf');if(!f)return;var host=f.parentNode;function chk(){var e=document.getElementById('mf');var u=e?(e.getAttribute('src')||e.src||''):'';document.body.dataset.tv=/TV_Radio/i.test(u)?'1':'0'}
+new MutationObserver(chk).observe(host,{childList:true,subtree:true,attributes:true,attributeFilter:['src']});chk()}catch(e){}})();</script>
 </body>
 </html>
