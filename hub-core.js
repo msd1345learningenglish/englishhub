@@ -274,3 +274,169 @@ window.HUBCORE={ver:VER,clickMode:clickMode,setClickMode:setClickMode,tick:tick,
  openPdf:openPdf,closePdf:closePdf,backup:backup,restore:restore,saveFile:saveFile,lastBackupDays:lastBackupDays,selfTest:selfTest,persist:persist,patchWin:patchWin,rank:rank};
 window.__HUBCORE=1;
 })();
+
+/* ===== QLAST v3: Story 1/2 4-option quiz never told the platform which word is on screen (only Movie/Podcast/TV did). Now every question word goes through the same official path as tapping a word in the story (parent.__wfPin) ===== */
+(function(){
+if(window.__QLAST)return;window.__QLAST=1;
+var last='';
+function walk(w,d,out){if(d>6)return;try{void w.document.body;out.push(w);for(var i=0;i<w.frames.length;i++)walk(w.frames[i],d+1,out)}catch(e){}}
+function cur(win){try{var d=win.document,m=d.getElementById('practiceModal');if(!m||!m.classList.contains('show'))return '';var e=d.querySelector('#practiceModalBody .practice-word');return e?String(e.textContent||'').toLowerCase().replace(/[^a-z'’\- ]/g,'').replace(/\s+/g,' ').trim():''}catch(x){return ''}}
+setInterval(function(){try{if(typeof window.__wfPin!=='function')return;var ws=[];walk(window,0,ws);var seen=false;for(var i=0;i<ws.length;i++){var w=cur(ws[i]);if(!w)continue;seen=true;if(w.length>1&&w!==last){last=w;window.__wfPin(w)}break}if(!seen)last=''}catch(e){}},600);
+})();
+
+/* ===== QSF v1: the built-in smart flash (فلش) told the platform only its FIRST word. Every card it moves to by itself now becomes the shared current word too (same official path as a tapped word) ===== */
+(function(){
+if(window.__QSF)return;window.__QSF=1;
+var last='';
+function walk(w,d,out){if(d>6)return;try{void w.document.body;out.push(w);for(var i=0;i<w.frames.length;i++)walk(w.frames[i],d+1,out)}catch(e){}}
+function cur(win){try{var d=win.document;if(!d.getElementById('shWord')||!d.getElementById('bImp'))return '';var e=d.getElementById('en');return e?String(e.textContent||'').toLowerCase().replace(/[^a-z'’\- ]/g,'').replace(/\s+/g,' ').trim():''}catch(x){return ''}}
+function pub(w){try{if(typeof window.__wfPin==='function'){window.__wfPin(w);return true}if(window.ML&&typeof ML.setLast==='function'){ML.setLast(w);return true}}catch(e){}return false}
+setInterval(function(){try{if(typeof window.__wfPin!=='function'&&!(window.ML&&typeof ML.setLast==='function'))return;var ws=[];walk(window,0,ws);var seen=false;
+for(var i=0;i<ws.length;i++){if(ws[i]===window)continue;var w=cur(ws[i]);if(!w)continue;seen=true;if(w.length>1&&w!==last){if(pub(w))last=w}break}
+if(!seen)last=''}catch(e){}},600);
+})();
+
+/* ===== NAVTRK v1: on the home page the study-tracker chip (under the title) was hard to reach; it now also lives in the bottom bar as a 4th item, same look as the others. The original chip is hidden, not deleted ===== */
+(function(){
+if(window.__NAVTRK)return;window.__NAVTRK=1;
+var tries=0;
+function build(){
+ var nb=document.querySelector('.nav-bar'),hl=document.querySelector('.header-logo');
+ if(!nb||!hl)return tries++<40;
+ if(document.getElementById('navTrk'))return false;
+ var el=hl.querySelector('a[href*="Study-Tracker"]')||hl.querySelector('#trkLink');
+ if(!el){var c=hl.querySelectorAll('a,button');for(var i=0;i<c.length;i++){if(/ردیاب|گزارش زان|Tracker/i.test(c[i].textContent||'')){el=c[i];break}}}
+ if(!el)return tries++<40;
+ var first=nb.querySelector('.nav-item'),en=first&&/^\s*[A-Za-z]/.test(first.textContent||'');
+ var d=document.createElement('div');d.className='nav-item';d.id='navTrk';
+ d.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>'+(en?'Tracker':'ردیاب');
+ d.onclick=function(){try{el.click()}catch(e){location.href='Study-Tracker.html'}};
+ nb.appendChild(d);el.style.display='none';return false}
+function run(){try{if(build()){setTimeout(run,300)}}catch(e){}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
+})();
+
+/* ===== WFTRK v1: automatic study-time tracking. (1) FREE study: time spent inside Story1/2, Podcast, Movie, TV&Radio, Speaking, Flashcards when the page is NOT opened inside the class (same rules as the class timer: page visible + touched in the last 60 s or media playing + inside the real section). Saved in wf_free_v1. (2) YouGlish: the in-page panel (#ygov) is timed while open; opening youglish.com in the browser is timed from leaving to coming back. Saved in wf_yg_v1 with entry/exit times, split class / free. The class page keeps its own timer (acad_v1). ===== */
+(function(){
+if(window.__WFTRK)return;window.__WFTRK=1;
+var LS=null;try{LS=window.localStorage}catch(e){}
+function lg(k){try{return LS.getItem(k)}catch(e){return null}}
+function ls(k,v){try{LS.setItem(k,v);return true}catch(e){return false}}
+var FK='wf_free_v1',YK='wf_yg_v1',AW='wf_ygaway_v1';
+function dkey(t){var d=t?new Date(t):new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function jget(k,def){try{var o=JSON.parse(lg(k)||'null');return(o&&typeof o==='object')?o:def}catch(e){return def}}
+var path=(location.pathname.split('/').pop()||'index.html').toLowerCase();
+var cls=false;try{cls=/classroom\.html$/i.test(window.top.location.pathname)}catch(e){}
+if(/^classroom\.html$/.test(path)||/^study-tracker/.test(path))return;   /* these pages never count themselves */
+var lastAct=Date.now(),lastActYg=Date.now();
+['pointerdown','pointerup','keydown','scroll','touchstart','wheel','input'].forEach(function(e){document.addEventListener(e,function(){lastAct=lastActYg=Date.now()},{passive:true,capture:true})});
+function $(i){return document.getElementById(i)}
+function shown(el){try{return !!el&&!el.hidden&&el.getClientRects().length>0&&getComputedStyle(el).visibility!=='hidden'}catch(e){return false}}
+function playing(){try{var m=document.querySelectorAll('video,audio');for(var i=0;i<m.length;i++)if(!m[i].paused&&!m[i].ended)return true;if(window.speechSynthesis&&speechSynthesis.speaking)return true}catch(e){}return false}
+function active(){return Date.now()-lastAct<60000||playing()}
+function plOk(){var w=$('plwrap');if(w&&!w.hidden)return true;return playing()}
+function category(){
+ if(/^story[12]\.html$/.test(path)){if(shown($('flTitle')))return 'flashcards';var o=$('overlay');return(o&&o.classList.contains('open'))?'story':null}
+ if(path==='podcast.html')return plOk()?'podcast':null;
+ if(path==='movie.html')return plOk()?'movie':null;
+ if(path==='tv_radio.html')return(plOk()||shown($('wfLvOv')))?'tv_radio':null;
+ if(path==='speaking.html')return 'speaking';
+ if(path==='index.html'||path===''){var p=$('prac');return(p&&p.classList.contains('on'))?'flashcards':null}
+ return null}
+/* ---- storage helpers (read-modify-write, so several open tabs never overwrite each other) ---- */
+var pend={};
+function flushFree(){var any=false;for(var k in pend){any=true;break}if(!any)return;var F=jget(FK,{days:{}});F.days=F.days||{};var d=dkey(),day=F.days[d]||(F.days[d]={});for(var k in pend)day[k]=(day[k]||0)+pend[k];pend={};
+ var ks=Object.keys(F.days).sort();while(ks.length>120)delete F.days[ks.shift()];ls(FK,JSON.stringify(F))}
+function addYG(sec,meta){sec=Math.round(Math.min(7200,sec));if(sec<20)return;var Y=jget(YK,{days:{},log:[]});Y.days=Y.days||{};Y.log=Y.log||[];
+ var t1=Date.now(),t0=meta.t0||t1-sec*1000,d=dkey(t0),day=Y.days[d]||(Y.days[d]={c:0,f:0});day[meta.ctx==='c'?'c':'f']=(day[meta.ctx==='c'?'c':'f']||0)+sec;
+ Y.log.push({t0:t0,t1:t1,sec:sec,w:meta.w||'',ctx:meta.ctx==='c'?'c':'f',src:meta.src||path});if(Y.log.length>300)Y.log=Y.log.slice(-300);
+ var ks=Object.keys(Y.days).sort();while(ks.length>120)delete Y.days[ks.shift()];ls(YK,JSON.stringify(Y))}
+/* ---- in-page YouGlish panel ---- */
+var ygOn=false,ygT0=0,ygSec=0,ygW='';
+function ygState(){var p=$('ygov');return shown(p)}
+function ygClose(){if(ygOn){addYG(ygSec,{t0:ygT0,w:ygW,ctx:cls?'c':'f',src:path+' (panel)'});ygOn=false;ygSec=0}}
+/* ---- YouGlish opened in the browser: timed from leaving to coming back ---- */
+function wordFrom(u){var m=/pronounce\/([^\/?#;]+)/.exec(String(u||''));try{return m?decodeURIComponent(m[1]):''}catch(e){return m?m[1]:''}}
+function awayBegin(u){var w=wordFrom(u)||(($('ygi')||{}).value||'');ls(AW,JSON.stringify({t0:Date.now(),w:w,ctx:cls?'c':'f',src:path,hid:0}))}
+function awayEnd(force){var a=jget(AW,null);if(!a)return;if(!a.hid&&!force)return;var dur=(Date.now()-a.t0)/1000;try{LS.removeItem(AW)}catch(e){}if(dur>3*3600)return;addYG(dur,{t0:a.t0,w:a.w,ctx:a.ctx,src:a.src+' (browser)'})}
+document.addEventListener('click',function(e){try{var a=e.target&&e.target.closest&&e.target.closest('a[href]');if(a&&/youglish\.com/i.test(a.getAttribute('href')||a.href||''))awayBegin(a.href)}catch(x){}},true);
+try{var _wo=window.open;window.open=function(u){try{if(/youglish\.com/i.test(String(u||'')))awayBegin(u)}catch(e){}return _wo.apply(window,arguments)}}catch(e){}
+document.addEventListener('visibilitychange',function(){try{
+ if(document.visibilityState==='hidden'){var a=jget(AW,null);if(a&&!a.hid){a.hid=1;ls(AW,JSON.stringify(a))}flushFree()}
+ else{awayEnd(false);lastAct=Date.now()}}catch(e){}});
+window.addEventListener('pagehide',function(){try{flushFree()}catch(e){}});
+try{var a0=jget(AW,null);if(a0&&a0.hid&&document.visibilityState==='visible')awayEnd(false)}catch(e){}
+/* ---- 1-second tick ---- */
+var n=0;
+setInterval(function(){try{
+ if(document.visibilityState!=='visible')return;
+ n++;
+ var ygo=ygState();
+ if(ygo){if(!ygOn){ygOn=true;ygT0=Date.now();ygSec=0}ygW=(($('ygi')||{}).value||ygW);if(Date.now()-lastActYg<600000)ygSec++}
+ else ygClose();
+ if(!cls&&!ygo){var c=category();if(c&&active())pend[c]=(pend[c]||0)+1}
+ if(n%5===0)flushFree()}catch(e){}},1000);
+window.WFTRK={flush:flushFree,free:function(){return jget(FK,{days:{}})},yg:function(){return jget(YK,{days:{},log:[]})}};
+})();
+
+/* ===== EMMAFAB v1: floating "Ask Miss Emma" button (top window only) ===== */
+(function(){
+try{
+ if(window.__EMMAFAB)return;window.__EMMAFAB=1;
+ var LS=window.localStorage;
+ function lg(k){try{return LS.getItem(k)}catch(e){return null}}
+ function ls(k,v){try{LS.setItem(k,v)}catch(e){}}
+ /* record the last tapped single English word (all frames, same origin) */
+ document.addEventListener('click',function(e){try{
+  var t=e.target;if(!t||!t.closest)return;
+  if(t.closest('button,a,input,select,textarea,label,nav,header,#hubEmmaFab,#hubPdfFab,#hubEmmaOv'))return;
+  var x=(t.textContent||'').trim();
+  if(/^[A-Za-z][A-Za-z'’-]{1,24}$/.test(x))ls('wf_lastword',JSON.stringify({w:x,t:Date.now()}));
+ }catch(er){}},true);
+ if(window.top!==window||window.__EMMANOFAB)return;
+ var path=location.pathname;
+ if(/Emma-Class|pdf-studio|Study-Tracker/i.test(path))return;
+ var isHome=/index\.html$/i.test(path)||/\/$/.test(path);
+ function selIn(w,d){try{var s=w.getSelection&&String(w.getSelection()).trim();if(s)return s;if(d>3)return '';var fr=w.document.querySelectorAll('iframe');for(var i=0;i<fr.length;i++){try{var r=selIn(fr[i].contentWindow,d+1);if(r)return r}catch(e){}}}catch(e){}return ''}
+ var ov=null;
+ function closeOv(){if(!ov)return;try{ov.remove()}catch(e){}ov=null}
+ function openEmma(items){
+  if(ov)return;
+  if(items&&items.length)ls('wf_emma_in',JSON.stringify(items));
+  var o=document.createElement('div');o.id='hubEmmaOv';
+  o.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483600;background:#060e1f;display:flex;flex-direction:column';
+  var bar=document.createElement('div');bar.style.cssText='display:flex;justify-content:space-between;align-items:center;padding:6px 10px;padding-top:max(6px,env(safe-area-inset-top));background:#0c1933;border-bottom:1px solid rgba(212,175,55,.3);color:#f3d982;font:600 13px Tahoma,sans-serif';
+  var tt=document.createElement('span');tt.textContent='🎓 کلاس خانم اما';
+  var cb=document.createElement('button');cb.type='button';cb.textContent='✕ بستن';cb.style.cssText='background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(212,175,55,.35);border-radius:9px;padding:4px 12px;font:600 12px Tahoma,sans-serif;cursor:pointer';
+  cb.onclick=closeOv;bar.appendChild(tt);bar.appendChild(cb);
+  var fr=document.createElement('iframe');fr.src='Emma-Class.html';fr.setAttribute('allow','microphone; autoplay; clipboard-write');
+  fr.style.cssText='flex:1;border:0;width:100%;background:#060e1f';
+  o.appendChild(bar);o.appendChild(fr);(document.body||document.documentElement).appendChild(o);ov=o;
+ }
+ window.addEventListener('keydown',function(e){if(e.key==='Escape')closeOv()});
+ function fab(){
+  if(lg('hub_emma_fab_hidden')==='1')return;
+  var b=document.createElement('button');b.id='hubEmmaFab';b.type='button';b.textContent='🎓';try{var im=new Image();im.onload=function(){b.textContent='';b.style.backgroundImage='url(Emma-face.jpg)';b.style.backgroundSize='cover';b.style.backgroundPosition='center'};im.src='Emma-face.jpg'}catch(e){}b.title='بپرس از خانم اما';b.setAttribute('aria-label','بپرس از خانم اما');
+  var pos={};try{pos=JSON.parse(lg('hub_emma_fab_v1')||'{}')||{}}catch(e){}
+  b.style.cssText='position:fixed;z-index:2147483000;width:46px;height:46px;border-radius:50%;border:2px solid #eab308;background:rgba(19,32,63,.9);color:#bae6fd;font-size:20px;line-height:1;padding:0;box-shadow:0 3px 14px rgba(0,0,0,.45);touch-action:none;opacity:.95;cursor:pointer;display:grid;place-items:center;overflow:hidden;-webkit-tap-highlight-color:transparent';
+  function place(x,y){var W=innerWidth,H=innerHeight;x=Math.max(4,Math.min(W-50,x));y=Math.max(4,Math.min(H-50,y));b.style.left=x+'px';b.style.top=y+'px';b.style.right='auto';b.style.bottom='auto';return {x:x,y:y}}
+  place(pos.x!=null?pos.x:innerWidth-50,pos.y!=null?pos.y:Math.round(innerHeight*0.62)-52);
+  var tip=null;function say(t){if(tip)tip.remove();tip=document.createElement('div');tip.textContent=t;var r=b.getBoundingClientRect();tip.style.cssText='position:fixed;z-index:2147483001;max-width:230px;background:#0c1f3d;color:#f3d982;border:1px solid #d9a93f;border-radius:11px;padding:7px 11px;font:12px/1.7 Tahoma,sans-serif;direction:rtl;text-align:center;top:'+Math.max(6,r.top-6)+'px;'+(r.left+21<innerWidth/2?'left:'+(r.right+8)+'px':'right:'+(innerWidth-r.left+8)+'px')+';transform:translateY(-100%)';(document.body||document.documentElement).appendChild(tip);var m=tip;setTimeout(function(){try{m.remove()}catch(e){}},3800)}
+  var sx=0,sy=0,ox=0,oy=0,moved=false,down=false,txt='',lp=null,armed=0;
+  function grab(){var s=selIn(window,0);if(s)return s.slice(0,400);try{var lw=JSON.parse(lg('wf_lastword')||'null');if(lw&&Date.now()-lw.t<20000)return lw.w}catch(e){}return ''}
+  b.addEventListener('pointerdown',function(e){down=true;moved=false;sx=e.clientX;sy=e.clientY;var r=b.getBoundingClientRect();ox=r.left;oy=r.top;txt=grab();try{b.setPointerCapture(e.pointerId)}catch(x){}
+   lp=setTimeout(function(){if(!moved&&down){down=false;if(confirm('دکمهٔ شناور 🎓 مخفی شود؟ (از تنظیمات صفحهٔ خانم اما دوباره روشن می‌شود)')){ls('hub_emma_fab_hidden','1');b.remove()}}},900)});
+  b.addEventListener('pointermove',function(e){if(!down)return;var dx=e.clientX-sx,dy=e.clientY-sy;if(!moved&&Math.abs(dx)+Math.abs(dy)<8)return;moved=true;clearTimeout(lp);place(ox+dx,oy+dy)});
+  b.addEventListener('pointerup',function(e){clearTimeout(lp);if(!down)return;down=false;
+   if(moved){var r=b.getBoundingClientRect(),W=innerWidth;var p=place(r.left+21<W/2?6:W-48,r.top);ls('hub_emma_fab_v1',JSON.stringify(p));return}
+   if(txt){var n=txt.split(/\s+/).length;openEmma([{t:n<=3?'word':'auto',text:txt}]);return}
+   if(isHome||Date.now()-armed<4000){armed=0;openEmma();return}
+   armed=Date.now();say('اول یک کلمه یا جمله را انتخاب کن (یا روی کلمه بزن)، بعد این دکمه را بزن. برای ورود بدون کلمه، دوباره بزن.')});
+  b.addEventListener('pointercancel',function(){down=false;clearTimeout(lp)});
+  b.addEventListener('contextmenu',function(e){e.preventDefault()});
+  (document.body||document.documentElement).appendChild(b);
+  window.addEventListener('resize',function(){var r=b.getBoundingClientRect();place(r.left,r.top)});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fab);else fab();
+}catch(e){}
+})();

@@ -142,6 +142,7 @@ body{background:radial-gradient(circle at 20% 5%,rgba(37,99,235,.16),transparent
       <select id="sTts"><option value="browser">صدای آمریکایی خود گوشی (رایگان، بدون اینترنت)</option><option value="gemini">صدای Gemini (طبیعی‌تر، سهمیه دارد)</option></select></div>
     <div id="gBox"><label>نام صدای Gemini</label>
       <select id="sVoice"><option>Kore</option><option>Aoede</option><option>Autonoe</option><option>Despina</option><option>Erinome</option><option>Gacrux</option><option>Zephyr</option></select></div>
+    <div class="row"><input type="checkbox" id="sFab"><label style="margin:0" for="sFab">نمایش دکمهٔ شناور 🎓 «بپرس از خانم اما» در بقیهٔ صفحه‌ها</label></div>
     <div class="row"><input type="checkbox" id="sFa"><label style="margin:0" for="sFa">خواندن توضیح فارسی هم (اگر گوشی صدای فارسی داشته باشد)</label></div>
     <div><label>سرعت صدای گوشی: <span id="rv">0.92</span></label><input type="range" id="sRate" min="0.6" max="1.2" step="0.02" style="width:100%"></div>
     <small id="tstR"></small>
@@ -359,7 +360,7 @@ function drawWords(){
 
 /* ---------- time tracking (standalone only; inside class the class timer counts) ---------- */
 (function(){
-  if(window.top!==window.self)return;
+  try{if(window.top!==window.self&&/classroom\.html/i.test(window.top.location.pathname))return}catch(e){}
   var pend=0;function dk(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
   function flush(){if(!pend)return;try{var o=JSON.parse(localStorage.getItem('wf_free_v1')||'null')||{days:{}};o.days=o.days||{};var k=dk();o.days[k]=o.days[k]||{};o.days[k].speaking=(o.days[k].speaking||0)+pend;localStorage.setItem('wf_free_v1',JSON.stringify(o));pend=0}catch(e){}}
   setInterval(function(){if(started&&!document.hidden&&(Date.now()-lastAct<60000||talking||listening))pend++},1000);
@@ -367,8 +368,8 @@ function drawWords(){
 })();
 
 /* ---------- settings ---------- */
-function openSet(){$('sKey').value=cfg.key;$('sModel').value=cfg.model;$('sTts').value=cfg.tts;$('sVoice').value=cfg.voice;$('sFa').checked=cfg.fa;$('sRate').value=cfg.rate;$('rv').textContent=cfg.rate;$('gBox').style.display=cfg.tts==='gemini'?'':'none';$('tstR').textContent='';$('mSet').classList.add('open')}
-function readSet(){cfg.key=$('sKey').value.trim();cfg.model=$('sModel').value.trim()||D.model;cfg.tts=$('sTts').value;cfg.voice=$('sVoice').value;cfg.fa=$('sFa').checked;cfg.rate=parseFloat($('sRate').value)||.92;save()}
+function openSet(){$('sKey').value=cfg.key;$('sModel').value=cfg.model;$('sTts').value=cfg.tts;$('sVoice').value=cfg.voice;$('sFa').checked=cfg.fa;try{$('sFab').checked=localStorage.getItem('hub_emma_fab_hidden')!=='1'}catch(e){}$('sRate').value=cfg.rate;$('rv').textContent=cfg.rate;$('gBox').style.display=cfg.tts==='gemini'?'':'none';$('tstR').textContent='';$('mSet').classList.add('open')}
+function readSet(){cfg.key=$('sKey').value.trim();cfg.model=$('sModel').value.trim()||D.model;cfg.tts=$('sTts').value;cfg.voice=$('sVoice').value;cfg.fa=$('sFa').checked;try{localStorage.setItem('hub_emma_fab_hidden',$('sFab').checked?'':'1')}catch(e){}cfg.rate=parseFloat($('sRate').value)||.92;save()}
 $('bSet').onclick=openSet;$('sX').onclick=function(){$('mSet').classList.remove('open')};
 $('sSave').onclick=function(){readSet();$('mSet').classList.remove('open');toast('ذخیره شد')};
 $('sTts').onchange=function(){$('gBox').style.display=this.value==='gemini'?'':'none'};
@@ -387,6 +388,7 @@ $('modeSw').onclick=function(e){var m=e.target.getAttribute&&e.target.getAttribu
 $('langSw').onclick=function(e){var l=e.target.getAttribute&&e.target.getAttribute('data-l');if(!l)return;micLang=l;[].forEach.call(this.children,function(c){c.classList.toggle('on',c===e.target)})};
 
 /* ---------- start / welcome / incoming ---------- */
+var pending=[];
 function welcome(noSpeak){
   var j={en:"Hi! I'm Miss Emma. Send me a word, a sentence to correct, or just talk to me.",pron:'',example:'',correction:'',fa:'سلام! من خانم اما هستم. یک کلمه، یک جمله برای اصلاح یا هر سؤالی بفرست؛ با لهجهٔ آمریکایی و توضیح فارسی جواب می‌دهم.',question:'What would you like to practice today?'};
   var m={r:'e',j:j};renderMsg(m);if(!noSpeak)speak(j)}
@@ -402,9 +404,9 @@ async function runIncoming(q){
 function begin(){
   started=true;$('start').style.display='none';
   var day=new Date().toDateString(),seen=false;try{seen=localStorage.getItem('zan_emma_intro')===day}catch(e){}
-  var q=readIncoming(),run=function(){if(!$('chat').children.length)welcome();if(q.length)runIncoming(q)};
-  if(seen||cfg.mute){run();return}
-  var v=$('vIntro');v.src='Emma-intro.mp4';v.style.display='block';v.muted=false;v.currentTime=0;
+  var q=pending,run=function(){if(!$('chat').children.length)welcome();if(q.length)runIncoming(q)};
+  if(seen||cfg.mute||q.length){run();return}
+  var v=$('vIntro');v.src='Emma-intro-1.mp4';v.style.display='block';v.muted=false;v.currentTime=0;
   var done=false;function fin(){if(done)return;done=true;v.style.display='none';try{v.pause()}catch(e){}try{localStorage.setItem('zan_emma_intro',day)}catch(e){}setTalk(false);run()}
   v.onended=fin;v.onerror=fin;setTimeout(fin,9000);$('stage').addEventListener('click',function sk(){if(!done){fin()}$('stage').removeEventListener('click',sk)});
   setPill('','خانم اما خوش‌آمد می‌گوید');var p=v.play();if(p&&p.catch)p.catch(fin)}
@@ -416,6 +418,7 @@ if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=function(){};
 /* ---------- boot ---------- */
 $('bMute').textContent=cfg.mute?'🔇':'🔊';$('bMute').classList.toggle('off',cfg.mute);
 cfg.log.forEach(function(m){renderMsg(m);if(m.r==='u')hist.push({role:'user',parts:[{text:m.t}]});else if(m.r==='e')hist.push({role:'model',parts:[{text:JSON.stringify(m.j)}]})});
+pending=readIncoming();if(pending.length){var sp=document.querySelector('#start p');if(sp)sp.innerHTML='«'+String(pending[0].text).replace(/[<>&]/g,'')+'» آمادهٔ پرسیدن است.<br>برای شنیدن جواب خانم اما وارد شو.';var sb=$('bStart');if(sb)sb.textContent='ورود و شنیدن جواب'}
 drawWords();window.addEventListener('storage',function(e){if(e.key===BOXK)drawWords()});
 window.EmmaClass={ask:function(t,m){mode=m||'auto';return ask(t)}};
 })();
