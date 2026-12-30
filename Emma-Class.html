@@ -58,6 +58,7 @@ body{background:radial-gradient(circle at 20% 5%,rgba(37,99,235,.16),transparent
 .sw i{font-style:normal;padding:2px 9px;border-radius:99px;cursor:pointer;font-size:.64rem;color:var(--muted)}
 .sw i.on{background:var(--gold);color:#060e1f;font-weight:700}
 .ir{display:flex;align-items:center;gap:7px}
+.alts{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 6px;direction:ltr}.alt{flex:none;background:#0d2347;border:1px solid rgba(250,204,21,.5);color:#fde68a;border-radius:14px;padding:6px 11px;font-size:.78rem;font-family:inherit}
 .ti{flex:1;min-width:0;background:#071226;border:1px solid rgba(96,165,250,.35);color:var(--text);padding:9px 11px;border-radius:13px;font-size:.82rem;outline:none;font-family:inherit}
 .ti:focus{border-color:var(--gold)}
 .rb{width:40px;height:40px;border-radius:50%;flex:none;font-size:1.05rem;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:inherit}
@@ -113,6 +114,7 @@ body{background:radial-gradient(circle at 20% 5%,rgba(37,99,235,.16),transparent
       <div class="sw" id="modeSw"><i data-m="auto" class="on">خودکار</i><i data-m="word">درس کلمه</i><i data-m="sent">تصحیح جمله</i></div>
       <div class="sw" id="langSw"><i data-l="en-US" class="on">🇺🇸 EN</i><i data-l="fa-IR">🇮🇷 FA</i></div>
     </div>
+    <div id="alts" class="alts" style="display:none"></div>
     <div class="ir">
       <button class="rb mic" id="bMic" title="صحبت کن">🎙️</button>
       <button class="rb cam" id="bCam" title="عکس جملهٔ دست‌نویس">📷</button>
@@ -143,6 +145,7 @@ body{background:radial-gradient(circle at 20% 5%,rgba(37,99,235,.16),transparent
     <div id="gBox"><label>نام صدای Gemini</label>
       <select id="sVoice"><option>Kore</option><option>Aoede</option><option>Autonoe</option><option>Despina</option><option>Erinome</option><option>Gacrux</option><option>Zephyr</option></select></div>
     <div class="row"><input type="checkbox" id="sFab"><label style="margin:0" for="sFab">نمایش دکمهٔ شناور 🎓 «بپرس از خانم اما» در بقیهٔ صفحه‌ها</label></div>
+    <div class="row"><input type="checkbox" id="sAuto"><label style="margin:0" for="sAuto">بعد از صحبت، خودکار بفرست (اگر خاموش باشد، اول متن را می‌بینی و اصلاح می‌کنی)</label></div>
     <div class="row"><input type="checkbox" id="sFa"><label style="margin:0" for="sFa">خواندن توضیح فارسی هم (با صدای Gemini همیشه کار می‌کند؛ با صدای گوشی فقط اگر صدای فارسی نصب باشد)</label></div>
     <div><label>سرعت صدای گوشی: <span id="rv">0.92</span></label><input type="range" id="sRate" min="0.6" max="1.2" step="0.02" style="width:100%"></div>
     <small id="tstR"></small>
@@ -257,18 +260,21 @@ async function speak(j){
 
 /* ---------- Gemini ---------- */
 var FALLBACK=['gemini-2.5-flash','gemini-2.5-flash-lite','gemini-flash-lite-latest'];
+function withThink(b){var c=JSON.parse(JSON.stringify(b));if(TKS[tk])c.generationConfig.thinkingConfig=TKS[tk];return c}
 function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
-async function callGem(model,body,single){
+var TKS=[{thinkingBudget:0},{thinkingLevel:'minimal'},null],tk=(cfg.tk>=0&&cfg.tk<3)?cfg.tk:0,pm=null;
+async function callGem(model,body,single,think){
   var models=single?[model]:[model].concat(FALLBACK.filter(function(m){return m!==model})),err,busySeen=false;
+  if(!single&&pm&&Date.now()-pm.t<600000&&models.indexOf(pm.m)>0){models.splice(models.indexOf(pm.m),1);models.unshift(pm.m)}
   for(var pass=0;pass<2;pass++){
     for(var i=0;i<models.length;i++){
       var r;
-      try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(models[i])+':generateContent?key='+encodeURIComponent(cfg.key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}
+      try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(models[i])+':generateContent?key='+encodeURIComponent(cfg.key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(think?withThink(body):body)})}
       catch(e){throw new Error('NET')}
       var j={};try{j=await r.json()}catch(e){}
-      if(r.ok){j._model=models[i];return j}
+      if(r.ok){j._model=models[i];if(!single)pm=models[i]!==model?{m:models[i],t:Date.now()}:null;return j}
       var msg=(j.error&&j.error.message)||('HTTP '+r.status);
-      if(r.status===400&&/think/i.test(msg)&&body.generationConfig&&body.generationConfig.thinkingConfig){delete body.generationConfig.thinkingConfig;i--;continue}
+      if(think&&r.status===400&&!/API key/i.test(msg)&&tk<2){tk++;cfg.tk=tk;save();i--;continue}
       err=new Error(r.status+'|'+msg);
       if(r.status===503||r.status===500||r.status===502||r.status===504)busySeen=true;
       if(r.status===404||r.status===429||busySeen&&(r.status===503||r.status===500||r.status===502||r.status===504)||(r.status===400&&/model/i.test(msg)&&!/API key/i.test(msg)))continue;
@@ -351,8 +357,8 @@ async function ask(text,opt){
     if(opt.img){parts.push({inlineData:{mimeType:'image/jpeg',data:opt.img.b64}});parts.push({text:'MODE=PHOTO. Read the handwritten/printed English sentence(s) in this image, put what you read inside correction as the corrected natural version, list the fixes in Persian inside fa, and give en, example, question as usual. '+(text?'Student note: '+text:'')})}
     else parts.push({text:wrap(text,m,opt.meta)});
     var hh=hist.slice(-12);while(hh.length&&hh[0].role!=='user')hh.shift();var contents=hh.concat([{role:'user',parts:parts}]);
-    var body={systemInstruction:{parts:[{text:sysPrompt()}]},contents:contents,generationConfig:{temperature:.8,thinkingConfig:{thinkingBudget:0},responseMimeType:'application/json',responseSchema:{type:'OBJECT',properties:{en:{type:'STRING'},pron:{type:'STRING'},example:{type:'STRING'},correction:{type:'STRING'},fa:{type:'STRING'},question:{type:'STRING'}},required:['en','fa']}}};
-    var j=await callGem(cfg.model||D.model,body),c=j.candidates&&j.candidates[0],txt=c&&c.content&&c.content.parts&&c.content.parts.map(function(p){return p.text||''}).join('');
+    var body={systemInstruction:{parts:[{text:sysPrompt()}]},contents:contents,generationConfig:{temperature:.8,responseMimeType:'application/json',responseSchema:{type:'OBJECT',properties:{en:{type:'STRING'},pron:{type:'STRING'},example:{type:'STRING'},correction:{type:'STRING'},fa:{type:'STRING'},question:{type:'STRING'}},required:['en','fa']}}};
+    var j=await callGem(cfg.model||D.model,body,false,true),c=j.candidates&&j.candidates[0],txt=c&&c.content&&c.content.parts&&c.content.parts.map(function(p){return p.text||''}).join('');
     if(!txt)throw new Error('0|پاسخی دریافت نشد (ممکن است فیلتر ایمنی فعال شده باشد).');
     var jj=parseJ(txt);th.remove();
     hist.push({role:'user',parts:[{text:opt.img?'[photo of a sentence] '+(text||''):wrap(text,m,opt.meta)}]});hist.push({role:'model',parts:[{text:JSON.stringify(jj)}]});
@@ -363,17 +369,24 @@ async function ask(text,opt){
 }
 
 /* ---------- mic ---------- */
+var pend=null;
+function showAlts(){var box=$('alts');box.textContent='';if(!pend||!pend.alts.length){box.style.display='none';return}
+  var seen={};pend.alts.forEach(function(a){var t=(a.t||'').trim();if(!t||seen[t.toLowerCase()])return;seen[t.toLowerCase()]=1;var b=h('button','alt',t);b.type='button';b.onclick=function(){$('ti').value=t;pend.conf=a.c;try{$('ti').focus()}catch(e){}};box.appendChild(b)});
+  box.style.display=box.childNodes.length>1?'flex':'none'}
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec=null,listening=false;
 function toggleMic(){
   if(!SR){toast('این مرورگر تشخیص گفتار ندارد؛ از Chrome استفاده کن.',4000);return}
   if(listening){try{rec.stop()}catch(e){}return}
-  stopSpeech();rec=new SR();rec.lang=micLang;rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
-  var fin='',conf=null;
+  stopSpeech();rec=new SR();rec.lang=micLang;rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=5;
+  var fin='',conf=null,alts=[];
   rec.onstart=function(){listening=true;$('bMic').classList.add('on');setPill('listen','در حال شنیدن…')};
-  rec.onresult=function(ev){var s='';for(var i=ev.resultIndex;i<ev.results.length;i++){var r=ev.results[i];s+=r[0].transcript;if(r.isFinal){fin=r[0].transcript;conf=r[0].confidence}}$('ti').value=fin||s};
+  rec.onresult=function(ev){var s='';for(var i=ev.resultIndex;i<ev.results.length;i++){var r=ev.results[i];s+=r[0].transcript;if(r.isFinal){fin=r[0].transcript;conf=r[0].confidence;alts=[];for(var k=0;k<r.length;k++)alts.push({t:r[k].transcript,c:r[k].confidence})}}$('ti').value=fin||s};
   rec.onerror=function(ev){if(ev.error==='not-allowed'||ev.error==='service-not-allowed')toast('اجازهٔ میکروفون داده نشده است.',4000);else if(ev.error==='no-speech')toast('صدایی شنیده نشد.');else if(ev.error!=='aborted')toast('خطای میکروفون: '+ev.error)};
   rec.onend=function(){listening=false;$('bMic').classList.remove('on');if(!busy)setPill('','آمادهٔ شنیدن');
-    if(fin){$('ti').value='';ask(fin,{meta:{spoken:true,conf:conf}})}};
+    if(fin){
+      if(cfg.auto){$('ti').value='';ask(fin,{meta:{spoken:true,conf:conf}})}
+      else{$('ti').value=fin;pend={alts:alts,conf:conf};showAlts();try{$('ti').focus()}catch(e){}setPill('','بخوان، اصلاح کن، بعد ➤ بزن')}
+    }};
   try{rec.start()}catch(e){toast('میکروفون شروع نشد')}
 }
 
@@ -401,8 +414,8 @@ function drawWords(){
 })();
 
 /* ---------- settings ---------- */
-function openSet(){$('sKey').value=cfg.key;$('sModel').value=cfg.model;$('sTts').value=cfg.tts;$('sVoice').value=cfg.voice;$('sFa').checked=cfg.fa;try{$('sFab').checked=localStorage.getItem('hub_emma_fab_hidden')!=='1'}catch(e){}$('sRate').value=cfg.rate;$('rv').textContent=cfg.rate;$('gBox').style.display=cfg.tts==='gemini'?'':'none';$('tstR').textContent='';$('mSet').classList.add('open')}
-function readSet(){cfg.key=$('sKey').value.trim();cfg.model=$('sModel').value.trim()||D.model;cfg.tts=$('sTts').value;cfg.voice=$('sVoice').value;cfg.fa=$('sFa').checked;try{localStorage.setItem('hub_emma_fab_hidden',$('sFab').checked?'':'1')}catch(e){}cfg.rate=parseFloat($('sRate').value)||.92;save()}
+function openSet(){$('sKey').value=cfg.key;$('sModel').value=cfg.model;$('sTts').value=cfg.tts;$('sVoice').value=cfg.voice;$('sFa').checked=cfg.fa;$('sAuto').checked=!!cfg.auto;try{$('sFab').checked=localStorage.getItem('hub_emma_fab_hidden')!=='1'}catch(e){}$('sRate').value=cfg.rate;$('rv').textContent=cfg.rate;$('gBox').style.display=cfg.tts==='gemini'?'':'none';$('tstR').textContent='';$('mSet').classList.add('open')}
+function readSet(){cfg.key=$('sKey').value.trim();cfg.model=$('sModel').value.trim()||D.model;cfg.tts=$('sTts').value;cfg.voice=$('sVoice').value;cfg.fa=$('sFa').checked;cfg.auto=$('sAuto').checked;try{localStorage.setItem('hub_emma_fab_hidden',$('sFab').checked?'':'1')}catch(e){}cfg.rate=parseFloat($('sRate').value)||.92;save()}
 $('bSet').onclick=openSet;$('sX').onclick=function(){$('mSet').classList.remove('open')};
 $('sSave').onclick=function(){readSet();$('mSet').classList.remove('open');toast('ذخیره شد')};
 $('sTts').onchange=function(){$('gBox').style.display=this.value==='gemini'?'':'none'};
@@ -414,7 +427,10 @@ $('bClr').onclick=function(){stopSpeech();cfg.log=[];hist=[];save();$('chat').in
 $('stage').onclick=function(){if(talking||curAudio){stopSpeech();toast('صدا قطع شد',1200)}};
 
 /* ---------- input wiring ---------- */
-function send(){var t=$('ti').value;if(!t.trim())return;$('ti').value='';ask(t)}
+function send(){var t=$('ti').value;if(!t.trim())return;$('ti').value='';
+  var meta=null;if(pend){var low=t.trim().toLowerCase();if(pend.alts.some(function(a){return (a.t||'').trim().toLowerCase()===low}))meta={spoken:true,conf:pend.conf}}
+  pend=null;showAlts();ask(t,meta?{meta:meta}:undefined)}
+$('ti').addEventListener('input',function(){if(pend&&!pend.alts.some(function(a){return (a.t||'').trim().toLowerCase()===$('ti').value.trim().toLowerCase()})){pend=null;showAlts()}});
 $('bSend').onclick=send;$('ti').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();send()}});
 $('bMic').onclick=toggleMic;$('bCam').onclick=function(){$('fCam').click()};$('fCam').onchange=function(){onPhoto(this.files[0]);this.value=''};
 $('modeSw').onclick=function(e){var m=e.target.getAttribute&&e.target.getAttribute('data-m');if(!m)return;mode=m;[].forEach.call(this.children,function(c){c.classList.toggle('on',c===e.target)});$('ti').placeholder=m==='word'?'یک کلمه یا عبارت':m==='sent'?'جملهٔ انگلیسی‌ات را بنویس':'کلمه، جمله یا سؤال (فارسی/English)'};
