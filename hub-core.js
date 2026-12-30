@@ -398,6 +398,36 @@ try{
  if(/Emma-Class|pdf-studio|Study-Tracker/i.test(path))return;
  var isHome=/index\.html$/i.test(path)||/\/$/.test(path);
  function selIn(w,d){try{var s=w.getSelection&&String(w.getSelection()).trim();if(s)return s;if(d>3)return '';var fr=w.document.querySelectorAll('iframe');for(var i=0;i<fr.length;i++){try{var r=selIn(fr[i].contentWindow,d+1);if(r)return r}catch(e){}}}catch(e){}return ''}
+ /* ---- word tools for nested frames (story srcdoc, players): find the tapped word + add a 🎓 button into the word tip ---- */
+ function eachDoc(cb){(function walk(w,d){var doc;try{doc=w.document;cb(doc,w)}catch(e){return}if(d>5)return;var fr;try{fr=doc.querySelectorAll('iframe')}catch(e){return}for(var i=0;i<fr.length;i++){try{walk(fr[i].contentWindow,d+1)}catch(e){}}})(window,0)}
+ function cleanW(x){return String(x||'').toLowerCase().replace(/[^a-z'’\-]/g,'').replace(/^[-'’]+|[-'’]+$/g,'')}
+ function glossWord(g){var t='';for(var c=g.firstChild;c;c=c.nextSibling){if(c.nodeType===3)t+=c.nodeValue}return cleanW(t.trim())}
+ function activeWord(){var out='';eachDoc(function(d){if(out)return;try{var g=d.querySelector('.gloss.active');if(g){out=glossWord(g);return}var tp=d.getElementById('wtip');if(tp&&!tp.hidden&&tp.dataset&&tp.dataset.w)out=cleanW(tp.dataset.w)}catch(e){}});return out}
+ function wordAt(d,x,y){try{var r=d.caretRangeFromPoint?d.caretRangeFromPoint(x,y):null;if(!r||r.startContainer.nodeType!==3)return '';var t=r.startContainer.nodeValue,i=r.startOffset,a=i,b=i;while(a>0&&/[A-Za-z'’\-]/.test(t[a-1]))a--;while(b<t.length&&/[A-Za-z'’\-]/.test(t[b]))b++;var w=cleanW(t.slice(a,b));return w.length>=2&&w.length<=24?w:''}catch(e){return ''}}
+ var FACE='';try{FACE=new URL('Emma-face.jpg',location.href).href}catch(e){FACE='Emma-face.jpg'}
+ function addBtn(row,kind,getW){
+  if(!row||row.querySelector('.hub-emma-tip'))return;var d=row.ownerDocument;
+  var b=d.createElement(kind==='btn'?'button':'span');if(kind==='btn')b.type='button';b.className='hub-emma-tip'+(kind==='btn'?' ti':' tip-icon-btn');b.title='بپرس از خانم اما';
+  b.style.cssText='display:inline-flex;flex:none;width:26px;height:26px;min-width:26px;border-radius:50%;border:2px solid #eab308;background:#13203f url('+FACE+') center/cover no-repeat;padding:0;margin:0 2px;cursor:pointer;vertical-align:middle;-webkit-tap-highlight-color:transparent';
+  var go=function(ev){ev.preventDefault();ev.stopPropagation();if(ev.stopImmediatePropagation)ev.stopImmediatePropagation();var w=getW();if(w)openEmma([{t:'word',text:w}])};
+  b.addEventListener('click',go,true);b.addEventListener('touchend',function(ev){ev.stopPropagation()},true);
+  row.insertBefore(b,row.firstChild);
+ }
+ function injectTips(){eachDoc(function(d){try{
+   var g=d.querySelector('.gloss.active');if(g){var row=g.querySelector('.tip-row');if(row)addBtn(row,'span',function(){return glossWord(g)})}
+   var tp=d.getElementById('wtip');if(tp&&!tp.hidden){var tr=tp.querySelector('.tr');if(tr)addBtn(tr,'btn',function(){return cleanW(tp.dataset.w)})}
+  }catch(e){}})}
+ var scanned=[];
+ function hook(){eachDoc(function(d){if(d.__hubEmmaHook)return;d.__hubEmmaHook=1;
+   d.addEventListener('click',function(ev){try{
+     var t=ev.target;if(!t||!t.closest||t.closest('.hub-emma-tip'))return;
+     var w='',g=t.closest('.gloss'),sp=t.closest('.w[data-w]');
+     if(g&&!t.closest('.tip'))w=glossWord(g);else if(sp)w=cleanW(sp.getAttribute('data-w'));
+     else if(!t.closest('button,a,input,select,textarea,label,nav,header,.tip,#wtip'))w=wordAt(d,ev.clientX,ev.clientY);
+     if(w)ls('wf_lastword',JSON.stringify({w:w,t:Date.now()}));
+     setTimeout(injectTips,60);setTimeout(injectTips,350);
+   }catch(e){}},true)})}
+ setInterval(hook,1500);setTimeout(hook,400);
  var ov=null;
  function closeOv(){if(!ov)return;try{ov.remove()}catch(e){}ov=null}
  function openEmma(items){
@@ -409,7 +439,7 @@ try{
   var tt=document.createElement('span');tt.textContent='🎓 کلاس خانم اما';
   var cb=document.createElement('button');cb.type='button';cb.textContent='✕ بستن';cb.style.cssText='background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(212,175,55,.35);border-radius:9px;padding:4px 12px;font:600 12px Tahoma,sans-serif;cursor:pointer';
   cb.onclick=closeOv;bar.appendChild(tt);bar.appendChild(cb);
-  var fr=document.createElement('iframe');fr.src='Emma-Class.html';fr.setAttribute('allow','microphone; autoplay; clipboard-write');
+  var fr=document.createElement('iframe');fr.src='Emma-Class.html?go=1';fr.setAttribute('allow','microphone; autoplay; clipboard-write');
   fr.style.cssText='flex:1;border:0;width:100%;background:#060e1f';
   o.appendChild(bar);o.appendChild(fr);(document.body||document.documentElement).appendChild(o);ov=o;
  }
@@ -423,7 +453,7 @@ try{
   place(pos.x!=null?pos.x:innerWidth-50,pos.y!=null?pos.y:Math.round(innerHeight*0.62)-52);
   var tip=null;function say(t){if(tip)tip.remove();tip=document.createElement('div');tip.textContent=t;var r=b.getBoundingClientRect();tip.style.cssText='position:fixed;z-index:2147483001;max-width:230px;background:#0c1f3d;color:#f3d982;border:1px solid #d9a93f;border-radius:11px;padding:7px 11px;font:12px/1.7 Tahoma,sans-serif;direction:rtl;text-align:center;top:'+Math.max(6,r.top-6)+'px;'+(r.left+21<innerWidth/2?'left:'+(r.right+8)+'px':'right:'+(innerWidth-r.left+8)+'px')+';transform:translateY(-100%)';(document.body||document.documentElement).appendChild(tip);var m=tip;setTimeout(function(){try{m.remove()}catch(e){}},3800)}
   var sx=0,sy=0,ox=0,oy=0,moved=false,down=false,txt='',lp=null,armed=0;
-  function grab(){var s=selIn(window,0);if(s)return s.slice(0,400);try{var lw=JSON.parse(lg('wf_lastword')||'null');if(lw&&Date.now()-lw.t<20000)return lw.w}catch(e){}return ''}
+  function grab(){var s=selIn(window,0);if(s)return s.slice(0,400);var a=activeWord();if(a)return a;try{var lw=JSON.parse(lg('wf_lastword')||'null');if(lw&&Date.now()-lw.t<60000)return lw.w}catch(e){}return ''}
   b.addEventListener('pointerdown',function(e){down=true;moved=false;sx=e.clientX;sy=e.clientY;var r=b.getBoundingClientRect();ox=r.left;oy=r.top;txt=grab();try{b.setPointerCapture(e.pointerId)}catch(x){}
    lp=setTimeout(function(){if(!moved&&down){down=false;if(confirm('دکمهٔ شناور 🎓 مخفی شود؟ (از تنظیمات صفحهٔ خانم اما دوباره روشن می‌شود)')){ls('hub_emma_fab_hidden','1');b.remove()}}},900)});
   b.addEventListener('pointermove',function(e){if(!down)return;var dx=e.clientX-sx,dy=e.clientY-sy;if(!moved&&Math.abs(dx)+Math.abs(dy)<8)return;moved=true;clearTimeout(lp);place(ox+dx,oy+dy)});

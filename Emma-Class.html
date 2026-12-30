@@ -188,6 +188,7 @@ function pickVoice(lang){var vs=[];try{vs=speechSynthesis.getVoices()}catch(e){}
   if(lang==='en'){return vs.find(function(v){return /Google US English/i.test(v.name)})||vs.find(function(v){return v.lang==='en-US'&&/samantha|aria|jenny|zira|female/i.test(v.name)})||vs.find(function(v){return v.lang==='en-US'||v.lang==='en_US'})||vs.find(function(v){return /^en/i.test(v.lang)})}
   return vs.find(function(v){return /^fa/i.test(v.lang)})}
 function splitSent(t){return (t.replace(/\s+/g,' ').match(/[^.!?؟]+[.!?؟]*/g)||[t]).map(function(s){return s.trim()}).filter(Boolean)}
+var audioBlocked=false;
 function speakBrowser(text,lang,tok){
   return new Promise(function(res){
     var parts=splitSent(text),i=0;
@@ -198,7 +199,7 @@ function speakBrowser(text,lang,tok){
       if(v){u.voice=v;u.lang=v.lang}else u.lang=lang==='en'?'en-US':'fa-IR';
       u.rate=cfg.rate;u.pitch=1;
       u.onstart=function(){if(tok===ttsTok&&!talking)setTalk(true)};
-      u.onend=next;u.onerror=next;
+      u.onend=next;u.onerror=function(ev){if(ev&&ev.error==='not-allowed')audioBlocked=true;next()};
       try{speechSynthesis.speak(u)}catch(e){res(false)}
     }
     next();
@@ -240,7 +241,7 @@ async function speakGemini(text,tok,lang){
   var buf=await (typeof text==='string'?geminiAudio(text,lang):text);if(tok!==ttsTok)return false;
   return new Promise(function(res){var a=new Audio(URL.createObjectURL(new Blob([buf],{type:'audio/wav'})));curAudio=a;var stop=function(){};
     a.onplay=function(){if(tok===ttsTok){setTalk(true);stop=lipSync(a,tok)}};a.onended=function(){stop();res(true)};a.onerror=function(){stop();res(false)};
-    var p=a.play();if(p&&p.catch)p.catch(function(){res(false)})})}
+    var p=a.play();if(p&&p.catch)p.catch(function(){audioBlocked=true;res(false)})})}
 var TTSBLK=0;try{TTSBLK=parseInt(localStorage.getItem('zan_emma_ttsblk')||'0',10)||0}catch(e){}
 function blockTts(msg){var day=/per\s*day|PerDay|daily|RPD/i.test(msg||'');TTSBLK=Date.now()+(day?6*3600000:75000);try{localStorage.setItem('zan_emma_ttsblk',String(TTSBLK))}catch(e){}
   toast(day?'سهمیهٔ روزانهٔ صدای Gemini پر شد؛ فعلاً صدای گوشی. متن‌ها مشکلی ندارند.':'صدای Gemini موقتاً محدود شد؛ چند لحظه صدای گوشی.',4500)}
@@ -263,7 +264,7 @@ async function speak(j){
     if(cfg.fa&&j.fa&&tok===ttsTok&&!mixed){
       if(pickVoice('fa'))await speakBrowser(j.fa,'fa',tok);
     }
-  }finally{if(tok===ttsTok)setTalk(false)}
+  }finally{if(tok===ttsTok)setTalk(false);if(audioBlocked){audioBlocked=false;toast('مرورگر اجازهٔ پخش خودکار صدا نداد؛ یک‌بار «🔊 دوباره» را بزن.',6000)}}
 }
 
 /* ---------- Gemini ---------- */
@@ -491,7 +492,7 @@ async function runIncoming(q){
 function begin(){
   started=true;$('start').style.display='none';
   var day=new Date().toDateString(),seen=false;try{seen=localStorage.getItem('zan_emma_intro')===day}catch(e){}
-  var q=pending,run=function(){if(!$('chat').children.length)welcome();if(q.length)runIncoming(q)};
+  var q=pending,run=function(){if(!$('chat').children.length)welcome(q.length>0);if(q.length)runIncoming(q)};
   if(seen||cfg.mute||q.length){run();return}
   var v=$('vIntro');v.src='Emma-intro-1.mp4';v.style.display='block';v.muted=false;v.currentTime=0;
   var done=false;function fin(){if(done)return;done=true;v.style.display='none';try{v.pause()}catch(e){}try{localStorage.setItem('zan_emma_intro',day)}catch(e){}setTalk(false);run()}
@@ -507,6 +508,7 @@ $('bMute').textContent=cfg.mute?'🔇':'🔊';$('bMute').classList.toggle('off',
 cfg.log.forEach(function(m){renderMsg(m);if(m.r==='u')hist.push({role:'user',parts:[{text:m.t}]});else if(m.r==='e')hist.push({role:'model',parts:[{text:JSON.stringify(m.j)}]})});
 pending=readIncoming();if(pending.length){var sp=document.querySelector('#start p');if(sp)sp.innerHTML='«'+String(pending[0].text).replace(/[<>&]/g,'')+'» آمادهٔ پرسیدن است.<br>برای شنیدن جواب خانم اما وارد شو.';var sb=$('bStart');if(sb)sb.textContent='ورود و شنیدن جواب'}
 drawWords();window.addEventListener('storage',function(e){if(e.key===BOXK)drawWords()});
+if(pending.length&&/[?&]go=1/.test(location.search)){try{history.replaceState(null,'',location.pathname)}catch(e){}$('bStart').onclick()}
 window.EmmaClass={ask:function(t,m){mode=m||'auto';return ask(t)}};
 })();
 </script>
