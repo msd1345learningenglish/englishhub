@@ -417,8 +417,29 @@ try{
    var g=d.querySelector('.gloss.active');if(g){var row=g.querySelector('.tip-row');if(row)addBtn(row,'span',function(){return glossWord(g)})}
    var tp=d.getElementById('wtip');if(tp&&!tp.hidden){var tr=tp.querySelector('.tr');if(tr)addBtn(tr,'btn',function(){return cleanW(tp.dataset.w)})}
   }catch(e){}})}
+ /* floating 🎓 button that appears next to any selected word/sentence (also inside nested frames) */
+ var selBtn=null,selT=0,selHide=0;
+ function hideSel(){if(selBtn){selBtn.style.display='none'}clearTimeout(selHide)}
+ function selSoon(d){clearTimeout(selT);selT=setTimeout(function(){showSel(d)},380)}
+ function showSel(d){try{
+   var sel=d.getSelection&&d.getSelection();var txt=sel?String(sel).replace(/\s+/g,' ').trim():'';
+   if(!sel||sel.rangeCount===0||sel.isCollapsed||txt.length<2||!/[A-Za-z]{2}/.test(txt)||txt.length>400){hideSel();return}
+   var rg=sel.getRangeAt(0),rs=rg.getClientRects(),r=rs.length?rs[rs.length-1]:rg.getBoundingClientRect();if(!r)return;
+   var x=r.right,y=r.bottom,top0=rs.length?rs[0].top:r.top,w=d.defaultView;
+   while(w&&w!==window){var fe=w.frameElement;if(!fe)break;var fr=fe.getBoundingClientRect();x+=fr.left;y+=fr.top;top0+=fr.top;w=w.parent}
+   if(!selBtn){selBtn=document.createElement('button');selBtn.id='hubEmmaSel';selBtn.type='button';selBtn.title='بپرس از خانم اما';
+     selBtn.style.cssText='position:fixed;z-index:2147483200;width:44px;height:44px;border-radius:50%;border:2px solid #eab308;background:#13203f url('+FACE+') center/cover no-repeat;padding:0;box-shadow:0 4px 16px rgba(0,0,0,.55);-webkit-tap-highlight-color:transparent;touch-action:manipulation';
+     selBtn.addEventListener('pointerdown',function(e){e.preventDefault()});
+     selBtn.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();var t=selBtn._txt;hideSel();if(t){var n=t.split(/\s+/).length;openEmma([{t:n<=3?'word':'auto',text:t}])}});
+     (document.body||document.documentElement).appendChild(selBtn)}
+   selBtn._txt=txt;
+   var L=Math.max(6,Math.min(innerWidth-50,x-22)),T=y+22;if(T>innerHeight-60)T=Math.max(6,top0-62);
+   selBtn.style.left=L+'px';selBtn.style.top=T+'px';selBtn.style.display='block';
+   clearTimeout(selHide);selHide=setTimeout(hideSel,15000);
+ }catch(e){}}
  var scanned=[];
  function hook(){eachDoc(function(d){if(d.__hubEmmaHook)return;d.__hubEmmaHook=1;
+   d.addEventListener('selectionchange',function(){selSoon(d)});
    d.addEventListener('click',function(ev){try{
      var t=ev.target;if(!t||!t.closest||t.closest('.hub-emma-tip'))return;
      var w='',g=t.closest('.gloss'),sp=t.closest('.w[data-w]');

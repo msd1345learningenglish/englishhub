@@ -2,6 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>کلاس زندهٔ خانم اما</title>
 <style>
@@ -184,24 +185,35 @@ function setTalk(on){
 }
 
 /* ---------- speech out ---------- */
-function stopSpeech(){ttsTok++;try{speechSynthesis.cancel()}catch(e){}if(curAudio){try{curAudio.pause()}catch(e){}curAudio=null}setTalk(false)}
+function stopSpeech(){ttsTok++;try{pulseStop()}catch(e){}try{speechSynthesis.cancel()}catch(e){}if(curAudio){try{curAudio.pause()}catch(e){}curAudio=null}setTalk(false)}
 function pickVoice(lang){var vs=[];try{vs=speechSynthesis.getVoices()}catch(e){}
   if(lang==='en'){return vs.find(function(v){return /Google US English/i.test(v.name)})||vs.find(function(v){return v.lang==='en-US'&&/samantha|aria|jenny|zira|female/i.test(v.name)})||vs.find(function(v){return v.lang==='en-US'||v.lang==='en_US'})||vs.find(function(v){return /^en/i.test(v.lang)})}
   return vs.find(function(v){return /^fa/i.test(v.lang)})}
 function splitSent(t){return (t.replace(/\s+/g,' ').match(/[^.!?؟]+[.!?؟]*/g)||[t]).map(function(s){return s.trim()}).filter(Boolean)}
 var audioBlocked=false;
+var pulse={on:false,last:0,seen:false,t0:0,iv:0};
+function pulseStart(){pulse.on=true;pulse.seen=false;pulse.last=0;pulse.t0=Date.now();clearInterval(pulse.iv);
+  pulse.iv=setInterval(function(){var v=$('vTalk');if(!pulse.on){clearInterval(pulse.iv);return}
+    if(!pulse.seen){if(Date.now()-pulse.t0>1800)clearInterval(pulse.iv);return}   /* engine gives no word events: keep the loop running */
+    if(Date.now()-pulse.last<420){var p=v.play();if(p&&p.catch)p.catch(function(){})}else{try{v.pause()}catch(e){}}},120)}
+function pulseStop(){pulse.on=false;clearInterval(pulse.iv)}
 function speakBrowser(text,lang,tok){
   return new Promise(function(res){
-    var parts=splitSent(text),i=0;
+    var parts=splitSent(text),i=0;pulseStart();
+    function done(v){pulseStop();res(v)}
     function next(){
-      if(tok!==ttsTok)return res(false);
-      if(i>=parts.length)return res(true);
-      var u=new SpeechSynthesisUtterance(parts[i++]),v=pickVoice(lang);
+      if(tok!==ttsTok)return done(false);
+      if(i>=parts.length)return done(true);
+      var u=new SpeechSynthesisUtterance(parts[i++]),v=pickVoice(lang),fin=false,t0=Date.now(),poll=0;
       if(v){u.voice=v;u.lang=v.lang}else u.lang=lang==='en'?'en-US':'fa-IR';
       u.rate=cfg.rate;u.pitch=1;
+      function end(){if(fin)return;fin=true;clearInterval(poll);next()}
       u.onstart=function(){if(tok===ttsTok&&!talking)setTalk(true)};
-      u.onend=next;u.onerror=function(ev){if(ev&&ev.error==='not-allowed')audioBlocked=true;next()};
-      try{speechSynthesis.speak(u)}catch(e){res(false)}
+      u.onboundary=function(){pulse.seen=true;pulse.last=Date.now()};
+      u.onend=end;u.onerror=function(ev){if(ev&&ev.error==='not-allowed')audioBlocked=true;end()};
+      /* some phones never fire onend: poll the engine and move on when it is silent */
+      poll=setInterval(function(){if(tok!==ttsTok){clearInterval(poll);return}if(Date.now()-t0>900&&!speechSynthesis.speaking&&!speechSynthesis.pending)end()},250);
+      try{speechSynthesis.speak(u)}catch(e){clearInterval(poll);done(false)}
     }
     next();
   });
@@ -213,10 +225,20 @@ var idb=(function(){var db;function open(){return new Promise(function(res,rej){
 function wav(pcm,sr){var n=pcm.length,b=new ArrayBuffer(44+n),v=new DataView(b);function s(o,t){for(var i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))}
   s(0,'RIFF');v.setUint32(4,36+n,true);s(8,'WAVE');s(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);s(36,'data');v.setUint32(40,n,true);new Uint8Array(b,44).set(pcm);return b}
 function b64u8(b){var s=atob(b),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}
+var TTSM=['gemini-3.8-flash-lite-tts','gemini-3.8-flash-tts','gemini-3.1-flash-tts-preview','gemini-2.5-flash-preview-tts'],ttsOff={};
+async function ttsCall(body){
+  var last=null,tried=0,start=0;try{start=Math.max(0,TTSM.indexOf(localStorage.getItem('zan_emma_ttsm')||''))}catch(e){}
+  for(var n=0;n<TTSM.length;n++){var m=TTSM[(start+n)%TTSM.length];if(ttsOff[m]&&Date.now()<ttsOff[m])continue;tried++;
+    try{var j=await callGem(m,body,true);try{localStorage.setItem('zan_emma_ttsm',m)}catch(e){}return j}
+    catch(e){last=e;var c=errCode(e),msg=String(e.message);
+      if(c==='404'||(c==='400'&&/model|not supported|modalit/i.test(msg)&&!/API key/i.test(msg))){ttsOff[m]=Date.now()+86400000;continue}
+      if(c==='429'){ttsOff[m]=Date.now()+(/per\s*day|PerDay/i.test(msg)?6*3600000:70000);continue}
+      throw e}}
+  throw last||new Error('429|no tts model')}
 async function geminiAudio(text,lang){
   lang=lang||'en';var ck=cfg.voice+'|'+lang+'|'+text,hit=await idb.get(ck);if(hit)return hit;
   var body={contents:[{parts:[{text:(lang==='mix'?'You are Miss Emma, a friendly teacher. Read the FIRST line in a natural American English accent. Then pause briefly and read the SECOND line in natural, fluent Persian (Farsi). Warm and clear: \n':lang==='fa'?'Say this warmly and clearly in natural, fluent Persian (Farsi), like a friendly teacher: ':'Say this warmly and clearly in a natural American English accent, like a friendly teacher: ')+text}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:cfg.voice}}}}};
-  var j=await callGem('gemini-2.5-flash-preview-tts',body,true);
+  var j=await ttsCall(body);
   var p=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts,d=p&&p.find(function(x){return x.inlineData});
   if(!d)throw new Error('no audio');
   var buf=wav(b64u8(d.inlineData.data),24000);idb.put(ck,buf);return buf}
@@ -235,7 +257,7 @@ function lipSync(a,tok){
       if(rel>.28){v.playbackRate=Math.max(.7,Math.min(1.6,.7+rel*.9));if(!open&&now-lastChange>90){open=true;lastChange=now;var p=v.play();if(p&&p.catch)p.catch(function(){})}}
       else if(open&&now-lastChange>140){open=false;lastChange=now;try{v.pause()}catch(e){}}
       requestAnimationFrame(tick)})();
-    return function(){alive=false;try{$('vTalk').playbackRate=1}catch(e){}}
+    return function(){alive=false;try{var vv=$('vTalk');vv.playbackRate=1;vv.pause()}catch(e){}}
   }catch(e){return function(){}}
 }
 async function speakGemini(text,tok,lang){
@@ -244,69 +266,76 @@ async function speakGemini(text,tok,lang){
     a.onplay=function(){if(tok===ttsTok){setTalk(true);stop=lipSync(a,tok)}};a.onended=function(){stop();res(true)};a.onerror=function(){stop();res(false)};
     var p=a.play();if(p&&p.catch)p.catch(function(){audioBlocked=true;res(false)})})}
 var TTSBLK=0;try{TTSBLK=parseInt(localStorage.getItem('zan_emma_ttsblk')||'0',10)||0}catch(e){}
+var lastWhy=0;
+function why(msg){if(Date.now()-lastWhy<12000)return;lastWhy=Date.now();toast(msg,5500)}
 function blockTts(msg){var day=/per\s*day|PerDay|daily|RPD/i.test(msg||'');TTSBLK=Date.now()+(day?6*3600000:75000);try{localStorage.setItem('zan_emma_ttsblk',String(TTSBLK))}catch(e){}
-  toast(day?'سهمیهٔ روزانهٔ صدای Gemini پر شد؛ فعلاً صدای گوشی. متن‌ها مشکلی ندارند.':'صدای Gemini موقتاً محدود شد؛ چند لحظه صدای گوشی.',4500)}
-/* Persian voice without Gemini: phone Persian voice if installed, else Google Translate voice (unofficial, best-effort) */
-function speakFaWeb(text,tok){
-  var parts=[];splitSent(text).forEach(function(x){while(x.length>170){var k=x.lastIndexOf(' ',170);if(k<40)k=170;parts.push(x.slice(0,k));x=x.slice(k)}if(x.trim())parts.push(x)});
-  return new Promise(function(res){var i=0,okAny=false;
-    function next(){if(tok!==ttsTok)return res(okAny);if(i>=parts.length)return res(okAny);
-      var a=new Audio('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=fa&q='+encodeURIComponent(parts[i++]));curAudio=a;a.playbackRate=Math.min(1.15,Math.max(.8,cfg.rate+.1));
-      a.onplay=function(){okAny=true;if(tok===ttsTok&&!talking)setTalk(true)};a.onended=next;a.onerror=function(){res(okAny)};
-      var p=a.play();if(p&&p.catch)p.catch(function(er){if(er&&er.name==='NotAllowedError')audioBlocked=true;res(okAny)})}
-    next()})}
-async function speakFa(text,tok){
-  if(pickVoice('fa')){await speakBrowser(text,'fa',tok);return true}
-  return await speakFaWeb(text,tok)}
+  why(day?'سهمیهٔ روزانهٔ صدای Gemini (همهٔ مدل‌های صدا) پر شد؛ انگلیسی با صدای گوشی و فارسی با صدای آنلاین گوگل.':'صدای Gemini موقتاً محدود شد؛ چند لحظه صدای جایگزین.')}
 async function speak(j){
   if(cfg.mute||!j)return;
   stopSpeech();var tok=++ttsTok;
   var enFull=[j.en,j.example?'For example: '+j.example:'',j.question].filter(Boolean).join(' ');
-  var ok=false,mixed=false;
+  var enSay=j.en||enFull,useG=cfg.tts==='gemini'&&cfg.key&&Date.now()>TTSBLK,wantFa=!!(cfg.fa&&j.fa);
+  var enP=null,faP=null;
+  /* both voices are requested at the same time, English plays first, Persian is already waiting */
+  if(useG){enP=geminiAudio(enSay,'en');enP.catch(function(){});if(wantFa){faP=geminiAudio(j.fa,'fa');faP.catch(function(){})}}
   try{
-    var useG=cfg.tts==='gemini'&&cfg.key&&Date.now()>TTSBLK;
-    if(useG){
-      /* ONE Gemini voice request per answer (saves the free daily quota): English line (+ Persian line when enabled) */
-      var txt=j.en||enFull,both=cfg.fa&&j.fa;
-      try{
-        if(both){ok=await speakGemini(geminiAudio(j.en+'\n'+j.fa,'mix'),tok,'mix');mixed=ok}
-        else ok=await speakGemini(txt,tok,'en');
-      }catch(e){var m=String(e&&e.message||e);if(/^429/.test(m))blockTts(m);else toast('صدای Gemini در دسترس نبود؛ صدای گوشی استفاده شد');ok=false}
-    }
+    var ok=false;
+    if(enP){try{ok=await speakGemini(enP,tok,'en')}catch(e){var m=String(e&&e.message||e);if(errCode(e)==='429')blockTts(m);else why('صدای Gemini: '+errText(e).slice(0,70))}}
     if(!ok&&tok===ttsTok)ok=await speakBrowser(enFull,'en',tok);
-    if(cfg.fa&&j.fa&&tok===ttsTok&&!mixed){
-      var fok=await speakFa(j.fa,tok);if(!fok&&tok===ttsTok&&!window.__faWarned){window.__faWarned=1;toast('صدای فارسی در دسترس نبود (اینترنت/VPN یا نبودن صدای فارسی در گوشی).',5000)}
+    if(wantFa&&tok===ttsTok){
+      var fok=false,reason='';
+      if(faP){try{fok=await speakGemini(faP,tok,'fa')}catch(e){reason=errCode(e)==='429'?'سهمیهٔ صدای Gemini پر است':'خطای صدای Gemini'}}
+      if(!fok&&tok===ttsTok){fok=await speakFa(j.fa,tok);if(!fok&&tok===ttsTok)why('صدای فارسی پخش نشد'+(reason?' ('+reason+')':'')+'؛ اینترنت/VPN را بررسی کن یا «🔊 دوباره» بزن.')}
     }
   }finally{if(tok===ttsTok)setTalk(false);if(audioBlocked){audioBlocked=false;toast('مرورگر اجازهٔ پخش خودکار صدا نداد؛ یک‌بار «🔊 دوباره» را بزن.',6000)}}
 }
 
 /* ---------- Gemini ---------- */
-var FALLBACK=['gemini-2.5-flash','gemini-2.5-flash-lite','gemini-flash-lite-latest'];
+var FALLBACK=['gemini-2.5-flash-lite','gemini-2.5-flash','gemini-flash-lite-latest'];
 function withThink(b){var c=JSON.parse(JSON.stringify(b));if(TKS[tk])c.generationConfig.thinkingConfig=TKS[tk];return c}
 function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
 var TKS=[{thinkingBudget:0},{thinkingLevel:'minimal'},null],tk=(cfg.tk>=0&&cfg.tk<3)?cfg.tk:0,pm=null;
+/* one request to one model (with the "thinking" setting chain) */
+async function oneGem(m,body,think,ms,ac){
+  for(var tries=0;tries<4;tries++){
+    var tmr=setTimeout(function(){ac.abort()},ms),r,to=false;
+    try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(m)+':generateContent?key='+encodeURIComponent(cfg.key),{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify(think?withThink(body):body)})}
+    catch(e){clearTimeout(tmr);if(e&&e.name==='AbortError'){if(ac.__lost)throw new Error('LOST');to=true}else throw new Error('NET')}
+    clearTimeout(tmr);
+    if(to){if(think&&tk<2){tk=2;cfg.tk=2;save();ac=new AbortController();continue}throw new Error('503|timeout')}
+    var j={};try{j=await r.json()}catch(e){}
+    if(r.ok){j._model=m;return j}
+    var msg=(j.error&&j.error.message)||('HTTP '+r.status);
+    if(think&&r.status===400&&!/API key/i.test(msg)&&tk<2){tk++;cfg.tk=tk;save();continue}
+    throw new Error(r.status+'|'+msg)}
+  throw new Error('400|retry')}
+function errCode(e){return String(e&&e.message||e).split('|')[0]}
+function pickErr(errs){var e=errs.filter(Boolean),hard=e.find(function(x){var c=errCode(x);return c==='401'||c==='403'||(c==='400'&&/API key/i.test(x.message))});if(hard)return hard;
+  var busy=e.find(function(x){return /^50\d$/.test(errCode(x))});if(busy)return busy;var q=e.find(function(x){return errCode(x)==='429'});return q||e[0]||new Error('NET')}
 async function callGem(model,body,single,think){
-  var models=single?[model]:[model].concat(FALLBACK.filter(function(m){return m!==model})),err,busySeen=false;
-  if(!single&&pm&&Date.now()-pm.t<600000&&models.indexOf(pm.m)>0){models.splice(models.indexOf(pm.m),1);models.unshift(pm.m)}
+  if(single){var ac0=new AbortController();return oneGem(model,body,false,50000,ac0)}
+  var models=[model].concat(FALLBACK.filter(function(m){return m!==model}));
+  if(pm&&Date.now()-pm.t<600000&&models.indexOf(pm.m)>0){models.splice(models.indexOf(pm.m),1);models.unshift(pm.m)}
+  var errs=[];
   for(var pass=0;pass<2;pass++){
-    for(var i=0;i<models.length;i++){
-      var r;
-      var ac=new AbortController(),tmr=setTimeout(function(){ac.abort()},single?45000:22000),to=false;
-      try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(models[i])+':generateContent?key='+encodeURIComponent(cfg.key),{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify(think?withThink(body):body)})}
-      catch(e){clearTimeout(tmr);if(e&&e.name==='AbortError')to=true;else throw new Error('NET')}
-      clearTimeout(tmr);
-      if(to){if(think&&tk<2){tk=2;cfg.tk=2;save();i--;continue}err=new Error('503|timeout');busySeen=true;continue}
-      var j={};try{j=await r.json()}catch(e){}
-      if(r.ok){j._model=models[i];if(!single)pm=models[i]!==model?{m:models[i],t:Date.now()}:null;return j}
-      var msg=(j.error&&j.error.message)||('HTTP '+r.status);
-      if(think&&r.status===400&&!/API key/i.test(msg)&&tk<2){tk++;cfg.tk=tk;save();i--;continue}
-      err=new Error(r.status+'|'+msg);
-      if(r.status===503||r.status===500||r.status===502||r.status===504)busySeen=true;
-      if(r.status===404||r.status===429||busySeen&&(r.status===503||r.status===500||r.status===502||r.status===504)||(r.status===400&&/model/i.test(msg)&&!/API key/i.test(msg)))continue;
-      throw err}
-    if(!busySeen||single||pass===1)break;
-    await sleep(2200)}
-  throw err}
+    var res=await new Promise(function(resolve){
+      var done=false,launched=0,failed=0,acs=[],timers=[];
+      function finish(v){if(done)return;done=true;timers.forEach(clearTimeout);acs.forEach(function(a){a.__lost=true;try{a.abort()}catch(e){}});resolve(v)}
+      function launch(i){
+        if(done||i>=models.length||acs[i])return;
+        var ac=new AbortController();acs[i]=ac;launched++;
+        oneGem(models[i],body,think,13000,ac).then(function(j){finish({ok:j,i:i})}).catch(function(e){
+          if(done||(e&&e.message==='LOST'))return;errs[i]=e;failed++;
+          var c=errCode(e);if(c==='401'||c==='403'||(c==='400'&&/API key/i.test(e.message)))return finish({err:pickErr(errs)});
+          if(i+1<models.length)launch(i+1);
+          if(failed>=models.length||(failed===launched&&launched>=models.length))finish({err:pickErr(errs)})})}
+      launch(0);
+      for(var k=1;k<models.length;k++)(function(k){timers.push(setTimeout(function(){launch(k)},3800*k))})(k)});
+    if(res.ok){var mm=models[res.i];pm=mm!==model?{m:mm,t:Date.now()}:null;return res.ok}
+    var e=res.err,c=errCode(e);
+    if(pass===0&&/^50\d$/.test(c)){await sleep(1500);errs=[];continue}
+    throw e}
+  throw pickErr(errs)}
 function errText(e){var m=String(e&&e.message||e),c=m.split('|')[0];
   if(m==='NET')return 'اینترنت یا دسترسی به Gemini برقرار نیست.';
   if(c==='503'||c==='500'||c==='502'||c==='504')return 'سرورهای Gemini الان شلوغ‌اند (مشکل از کلید تو نیست). چند ثانیه بعد دوباره بفرست.';
