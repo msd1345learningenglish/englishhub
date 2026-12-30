@@ -59,6 +59,7 @@ body{background:radial-gradient(circle at 20% 5%,rgba(37,99,235,.16),transparent
 .sw i.on{background:var(--gold);color:#060e1f;font-weight:700}
 .ir{display:flex;align-items:center;gap:7px}
 .alts{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 6px;direction:ltr}.alt{flex:none;background:#0d2347;border:1px solid rgba(250,204,21,.5);color:#fde68a;border-radius:14px;padding:6px 11px;font-size:.78rem;font-family:inherit}
+.wc.new{border-color:#facc15!important;color:#fde68a!important;box-shadow:0 0 8px rgba(250,204,21,.35)}
 .ti{flex:1;min-width:0;background:#071226;border:1px solid rgba(96,165,250,.35);color:var(--text);padding:9px 11px;border-radius:13px;font-size:.82rem;outline:none;font-family:inherit}
 .ti:focus{border-color:var(--gold)}
 .rb{width:40px;height:40px;border-radius:50%;flex:none;font-size:1.05rem;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:inherit}
@@ -269,8 +270,11 @@ async function callGem(model,body,single,think){
   for(var pass=0;pass<2;pass++){
     for(var i=0;i<models.length;i++){
       var r;
-      try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(models[i])+':generateContent?key='+encodeURIComponent(cfg.key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(think?withThink(body):body)})}
-      catch(e){throw new Error('NET')}
+      var ac=new AbortController(),tmr=setTimeout(function(){ac.abort()},single?45000:22000),to=false;
+      try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(models[i])+':generateContent?key='+encodeURIComponent(cfg.key),{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify(think?withThink(body):body)})}
+      catch(e){clearTimeout(tmr);if(e&&e.name==='AbortError')to=true;else throw new Error('NET')}
+      clearTimeout(tmr);
+      if(to){if(think&&tk<2){tk=2;cfg.tk=2;save();i--;continue}err=new Error('503|timeout');busySeen=true;continue}
       var j={};try{j=await r.json()}catch(e){}
       if(r.ok){j._model=models[i];if(!single)pm=models[i]!==model?{m:models[i],t:Date.now()}:null;return j}
       var msg=(j.error&&j.error.message)||('HTTP '+r.status);
@@ -293,7 +297,7 @@ function errText(e){var m=String(e&&e.message||e),c=m.split('|')[0];
 
 function boxWords(){try{var b=JSON.parse(localStorage.getItem(BOXK)||'null');return(b&&b.items)?Object.keys(b.items).map(function(k){return b.items[k]}):[]}catch(e){return[]}}
 function sysPrompt(){
-  var ws=boxWords().sort(function(a,b){return(b.t||0)-(a.t||0)}).slice(0,12).map(function(x){return x.w}).join(', ');
+  var ws=allWords().slice(0,12).map(function(x){return x.w}).join(', ');
   return 'You are Miss Emma, a warm, encouraging, native American English teacher inside the "Zan" English Hub academy. '+
   'Your student is an Iranian Persian speaker at roughly B1 level aiming for B2. You speak natural spoken American English AND fluent, natural conversational Persian (Farsi).\n'+
   'Always answer as one JSON object with these string fields (use "" when not applicable):\n'+
@@ -345,7 +349,7 @@ function offline(t){
   return null}
 async function ask(text,opt){
   opt=opt||{};text=(text||'').trim();if(!text&&!opt.img)return;if(busy)return;
-  stopSpeech();busy=true;
+  stopSpeech();busy=true;if(/^[A-Za-z'’\-]{1,30}$/.test(text))markSeen(text);
   var m=opt.img?'photo':modeOf(text),shown=text||'📷 عکس جمله';
   var um={r:'u',t:shown,img:opt.img?opt.img.url:null};renderMsg(um);addLog(um);
   var th=h('div','m e');th.innerHTML='<div class="dots"><span></span><span></span><span></span></div>';$('chat').appendChild(th);scrollDown();setPill('think','دارم فکر می‌کنم…');
@@ -359,6 +363,7 @@ async function ask(text,opt){
     var hh=hist.slice(-12);while(hh.length&&hh[0].role!=='user')hh.shift();var contents=hh.concat([{role:'user',parts:parts}]);
     var body={systemInstruction:{parts:[{text:sysPrompt()}]},contents:contents,generationConfig:{temperature:.8,responseMimeType:'application/json',responseSchema:{type:'OBJECT',properties:{en:{type:'STRING'},pron:{type:'STRING'},example:{type:'STRING'},correction:{type:'STRING'},fa:{type:'STRING'},question:{type:'STRING'}},required:['en','fa']}}};
     var j=await callGem(cfg.model||D.model,body,false,true),c=j.candidates&&j.candidates[0],txt=c&&c.content&&c.content.parts&&c.content.parts.map(function(p){return p.text||''}).join('');
+    if(!txt&&tk<2){tk=2;cfg.tk=2;save();j=await callGem(cfg.model||D.model,body,false,true);c=j.candidates&&j.candidates[0];txt=c&&c.content&&c.content.parts&&c.content.parts.map(function(p){return p.text||''}).join('')}
     if(!txt)throw new Error('0|پاسخی دریافت نشد (ممکن است فیلتر ایمنی فعال شده باشد).');
     var jj=parseJ(txt);th.remove();
     hist.push({role:'user',parts:[{text:opt.img?'[photo of a sentence] '+(text||''):wrap(text,m,opt.meta)}]});hist.push({role:'model',parts:[{text:JSON.stringify(jj)}]});
@@ -398,11 +403,37 @@ function onPhoto(f){
   fr.readAsDataURL(f)}
 
 /* ---------- words bar ---------- */
+/* words marked in Story / other pages («بلد نیستم» lists) */
+function lsj(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function storyWords(){var out=[],seen={};
+  try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);
+    if(k.indexOf('markedWords_')===0){var a=lsj(k,[]);if(Array.isArray(a))for(var j=a.length-1;j>=0;j--){var w=String(a[j]||'').trim();if(w&&!seen[w.toLowerCase()]){seen[w.toLowerCase()]=1;out.push({w:w,src:'st'})}}}
+    else if(k.indexOf('vocabBox_')===0){var b=lsj(k,[]);if(Array.isArray(b))for(var m=b.length-1;m>=0;m--){var x=b[m],w2=x&&String(x.word||'').trim();if(w2&&!seen[w2.toLowerCase()]){seen[w2.toLowerCase()]=1;out.push({w:w2,src:'st',fa:x.meaning||''})}}}}}catch(e){}
+  return out}
+var SEENK='zan_emma_seen_v1',lastNew={};
+function seenSet(){var a=lsj(SEENK,null);return a}
+function markSeen(w){try{var a=lsj(SEENK,[])||[];w=String(w).toLowerCase();if(a.indexOf(w)<0){a.push(w);localStorage.setItem(SEENK,JSON.stringify(a.slice(-600)))}}catch(e){}}
+function allWords(){
+  var sw=storyWords(),sn=seenSet();
+  if(sn===null){try{localStorage.setItem(SEENK,JSON.stringify(sw.map(function(x){return x.w.toLowerCase()})))}catch(e){}sn=sw.map(function(x){return x.w.toLowerCase()})}
+  var fresh=[],rest=[],have={};
+  sw.forEach(function(x){var l=x.w.toLowerCase();if(sn.indexOf(l)<0){x.isNew=true;fresh.push(x)}});
+  var bx=boxWords().sort(function(a,b){var ad=(a.due||0)<=Date.now()?0:1,bd=(b.due||0)<=Date.now()?0:1;return ad-bd||(b.t||0)-(a.t||0)});
+  var res=[];fresh.forEach(function(x){res.push(x);have[x.w.toLowerCase()]=1});
+  bx.forEach(function(x){var l=String(x.w).toLowerCase();if(!have[l]){have[l]=1;res.push({w:x.w,src:'bx'})}});
+  sw.forEach(function(x){var l=x.w.toLowerCase();if(!have[l]){have[l]=1;res.push(x)}});
+  return res}
 function drawWords(){
-  var ws=boxWords().sort(function(a,b){var ad=(a.due||0)<=Date.now()?0:1,bd=(b.due||0)<=Date.now()?0:1;return ad-bd||(b.t||0)-(a.t||0)}).slice(0,14),wb=$('wb');
+  var ws=allWords().slice(0,24),wb=$('wb');
   wb.innerHTML='';wb.appendChild(h('b','','لغات «بلد نیستم»:'));
-  if(!ws.length){wb.appendChild(h('span','wn','هنوز لغتی نیست؛ در بخش‌های دیگر لغت اضافه کن یا همین‌جا تایپ کن.'));return}
-  ws.forEach(function(w){var b=h('button','wc',w.w);b.onclick=function(){mode='auto';ask(w.w)};wb.appendChild(b)})}
+  if(!ws.length){wb.appendChild(h('span','wn','هنوز لغتی نیست؛ در استوری یا بخش‌های دیگر لغت اضافه کن، یا همین‌جا تایپ کن.'));return}
+  ws.forEach(function(w){var b=h('button','wc'+(w.isNew?' new':''),(w.isNew?'🆕 ':'')+w.w);b.onclick=function(){markSeen(w.w);mode='auto';ask(w.w);setTimeout(drawWords,50)};wb.appendChild(b)})}
+(function(){var known=null;function snap(){var o={};allWords().forEach(function(x){o[x.w.toLowerCase()]=1});return o}
+  function check(){var cur=snap();if(known){var added=Object.keys(cur).filter(function(k){return !known[k]});if(added.length){toast('✅ «'+added[added.length-1]+'» به لغات اضافه شد',3800)}}known=cur}
+  window.addEventListener('storage',function(e){if(!e.key||e.key===BOXK||/^(markedWords_|vocabBox_)/.test(e.key)){drawWords();check()}});
+  setInterval(function(){var c=snap(),ch=!known||Object.keys(c).length!==Object.keys(known).length;if(ch){drawWords();check()}},2500);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden){drawWords();check()}});
+  setTimeout(check,300)})();
 
 /* ---------- time tracking (standalone only; inside class the class timer counts) ---------- */
 (function(){
