@@ -16,8 +16,9 @@ body{background:radial-gradient(circle at 20% 5%,rgba(37,99,235,.16),transparent
 .ib{background:rgba(255,255,255,.06);border:1px solid rgba(212,175,55,.3);color:var(--gold2);min-width:36px;height:34px;padding:0 9px;border-radius:10px;font-size:.9rem;cursor:pointer;font-family:inherit}
 .ib.off{opacity:.55}
 /* stage */
+.hl{color:#6ee7b7;font-weight:800;font-size:1.08em}.hlu{font-size:1.08em}
 .stage{position:relative;background:#0a1630;border-bottom:1px solid var(--line);aspect-ratio:892/720;max-height:30dvh;width:100%;margin:0 auto;overflow:hidden;cursor:pointer}
-.stage img,.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.stage img,.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0%;display:block}
 .stage img{animation:breathe 6s ease-in-out infinite}
 @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.012) translateY(-.4%)}}
 #vTalk{opacity:0;transition:opacity .35s}
@@ -147,7 +148,7 @@ body{background:radial-gradient(circle at 20% 5%,rgba(37,99,235,.16),transparent
       <select id="sVoice"><option>Kore</option><option>Aoede</option><option>Autonoe</option><option>Despina</option><option>Erinome</option><option>Gacrux</option><option>Zephyr</option></select></div>
     <div class="row"><input type="checkbox" id="sFab"><label style="margin:0" for="sFab">نمایش دکمهٔ شناور 🎓 «بپرس از خانم اما» در بقیهٔ صفحه‌ها</label></div>
     <div class="row"><input type="checkbox" id="sAuto"><label style="margin:0" for="sAuto">بعد از صحبت، خودکار بفرست (اگر خاموش باشد، اول متن را می‌بینی و اصلاح می‌کنی)</label></div>
-    <div class="row"><input type="checkbox" id="sFa"><label style="margin:0" for="sFa">خواندن توضیح فارسی هم (با صدای Gemini همیشه کار می‌کند؛ با صدای گوشی فقط اگر صدای فارسی نصب باشد)</label></div>
+    <div class="row"><input type="checkbox" id="sFa"><label style="margin:0" for="sFa">خواندن توضیح فارسی هم (با صدای گوشی: صدای فارسی گوشی، وگرنه صدای آنلاین گوگل)</label></div>
     <div><label>سرعت صدای گوشی: <span id="rv">0.92</span></label><input type="range" id="sRate" min="0.6" max="1.2" step="0.02" style="width:100%"></div>
     <small id="tstR"></small>
     <div class="mb"><button class="bs" id="sSave">ذخیره</button><button class="bc" id="sTest">تست کلید</button><button class="bc" id="sX">بستن</button></div>
@@ -245,6 +246,18 @@ async function speakGemini(text,tok,lang){
 var TTSBLK=0;try{TTSBLK=parseInt(localStorage.getItem('zan_emma_ttsblk')||'0',10)||0}catch(e){}
 function blockTts(msg){var day=/per\s*day|PerDay|daily|RPD/i.test(msg||'');TTSBLK=Date.now()+(day?6*3600000:75000);try{localStorage.setItem('zan_emma_ttsblk',String(TTSBLK))}catch(e){}
   toast(day?'سهمیهٔ روزانهٔ صدای Gemini پر شد؛ فعلاً صدای گوشی. متن‌ها مشکلی ندارند.':'صدای Gemini موقتاً محدود شد؛ چند لحظه صدای گوشی.',4500)}
+/* Persian voice without Gemini: phone Persian voice if installed, else Google Translate voice (unofficial, best-effort) */
+function speakFaWeb(text,tok){
+  var parts=[];splitSent(text).forEach(function(x){while(x.length>170){var k=x.lastIndexOf(' ',170);if(k<40)k=170;parts.push(x.slice(0,k));x=x.slice(k)}if(x.trim())parts.push(x)});
+  return new Promise(function(res){var i=0,okAny=false;
+    function next(){if(tok!==ttsTok)return res(okAny);if(i>=parts.length)return res(okAny);
+      var a=new Audio('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=fa&q='+encodeURIComponent(parts[i++]));curAudio=a;a.playbackRate=Math.min(1.15,Math.max(.8,cfg.rate+.1));
+      a.onplay=function(){okAny=true;if(tok===ttsTok&&!talking)setTalk(true)};a.onended=next;a.onerror=function(){res(okAny)};
+      var p=a.play();if(p&&p.catch)p.catch(function(er){if(er&&er.name==='NotAllowedError')audioBlocked=true;res(okAny)})}
+    next()})}
+async function speakFa(text,tok){
+  if(pickVoice('fa')){await speakBrowser(text,'fa',tok);return true}
+  return await speakFaWeb(text,tok)}
 async function speak(j){
   if(cfg.mute||!j)return;
   stopSpeech();var tok=++ttsTok;
@@ -262,7 +275,7 @@ async function speak(j){
     }
     if(!ok&&tok===ttsTok)ok=await speakBrowser(enFull,'en',tok);
     if(cfg.fa&&j.fa&&tok===ttsTok&&!mixed){
-      if(pickVoice('fa'))await speakBrowser(j.fa,'fa',tok);
+      var fok=await speakFa(j.fa,tok);if(!fok&&tok===ttsTok&&!window.__faWarned){window.__faWarned=1;toast('صدای فارسی در دسترس نبود (اینترنت/VPN یا نبودن صدای فارسی در گوشی).',5000)}
     }
   }finally{if(tok===ttsTok)setTalk(false);if(audioBlocked){audioBlocked=false;toast('مرورگر اجازهٔ پخش خودکار صدا نداد؛ یک‌بار «🔊 دوباره» را بزن.',6000)}}
 }
@@ -334,17 +347,23 @@ function parseJ(txt){
   catch(e){return{en:txt.slice(0,400),pron:'',example:'',correction:'',fa:'',question:''}}}
 
 /* ---------- chat render ---------- */
+function hv(cls,txt,w){var d=h('div',cls);txt=String(txt||'');
+  if(!w){d.textContent=txt;return d}
+  var re;try{re=new RegExp("(^|[^A-Za-z])("+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+")(?![A-Za-z])",'gi')}catch(e){d.textContent=txt;return d}
+  var last=0,m;while((m=re.exec(txt))){var st=m.index+m[1].length;if(st>last)d.appendChild(document.createTextNode(txt.slice(last,st)));d.appendChild(h('span','hl',m[2]));last=st+m[2].length;if(m[0]==='')re.lastIndex++}
+  if(last<txt.length)d.appendChild(document.createTextNode(txt.slice(last)));return d}
+function hlWord(t){t=String(t||'').trim();return(/^[A-Za-z][A-Za-z'’\- ]{0,38}$/.test(t)&&t.split(/\s+/).length<=3)?t:''}
 function renderMsg(m){
   var d;
-  if(m.r==='u'){d=h('div','m u');if(m.img){var im=h('img');im.src=m.img;d.appendChild(im)}d.appendChild(h('div','',m.t))}
+  if(m.r==='u'){d=h('div','m u');if(m.img){var im=h('img');im.src=m.img;d.appendChild(im)}d.appendChild(hlWord(m.t)?h('div','hl hlu',m.t):h('div','',m.t))}
   else if(m.r==='x'){d=h('div','m x',m.t)}
   else{d=h('div','m e');var j=m.j;
-    if(j.en)d.appendChild(h('div','en',j.en));
+    var W=j._w||'';if(j.en)d.appendChild(hv('en',j.en,W));
     if(j.pron)d.appendChild(h('div','pr','🔊 '+j.pron));
-    if(j.example)d.appendChild(h('div','ex','“'+j.example+'”'));
+    if(j.example)d.appendChild(hv('ex','“'+j.example+'”',W));
     if(j.correction){var c=h('div','cr');c.appendChild(h('div','',' ✏️ تصحیح:'));c.appendChild(h('div','en',j.correction.split(/\n/)[0]));var rest=j.correction.split(/\n/).slice(1).join('\n');if(rest)c.appendChild(h('div','',rest));d.appendChild(c)}
-    if(j.fa)d.appendChild(h('div','fa',j.fa));
-    if(j.question)d.appendChild(h('div','q',j.question));
+    if(j.fa)d.appendChild(hv('fa',j.fa,W));
+    if(j.question)d.appendChild(hv('q',j.question,W));
     var f=h('div','ft'),b=h('button','sb','🔊 دوباره');b.onclick=function(){speak(j)};f.appendChild(b);
     var cp=h('button','sb','📋 کپی');cp.onclick=function(){var t=[j.en,j.example,j.correction,j.fa].filter(Boolean).join('\n');try{navigator.clipboard.writeText(t);toast('کپی شد')}catch(e){toast('کپی نشد')}};f.appendChild(cp);d.appendChild(f)}
   $('chat').appendChild(d);scrollDown();return d}
@@ -373,7 +392,7 @@ async function ask(text,opt){
     var j=await callGem(cfg.model||D.model,body,false,true),c=j.candidates&&j.candidates[0],txt=c&&c.content&&c.content.parts&&c.content.parts.map(function(p){return p.text||''}).join('');
     if(!txt&&tk<2){tk=2;cfg.tk=2;save();j=await callGem(cfg.model||D.model,body,false,true);c=j.candidates&&j.candidates[0];txt=c&&c.content&&c.content.parts&&c.content.parts.map(function(p){return p.text||''}).join('')}
     if(!txt)throw new Error('0|پاسخی دریافت نشد (ممکن است فیلتر ایمنی فعال شده باشد).');
-    var jj=parseJ(txt);th.remove();
+    var jj=parseJ(txt);jj._w=hlWord(text);th.remove();
     hist.push({role:'user',parts:[{text:opt.img?'[photo of a sentence] '+(text||''):wrap(text,m,opt.meta)}]});hist.push({role:'model',parts:[{text:JSON.stringify(jj)}]});
     var em2={r:'e',j:jj};renderMsg(em2);addLog(em2);busy=false;await speak(jj);
   }catch(e){
@@ -492,7 +511,7 @@ async function runIncoming(q){
 function begin(){
   started=true;$('start').style.display='none';
   var day=new Date().toDateString(),seen=false;try{seen=localStorage.getItem('zan_emma_intro')===day}catch(e){}
-  var q=pending,run=function(){if(!$('chat').children.length)welcome(q.length>0);if(q.length)runIncoming(q)};
+  var q=pending,run=function(){if(q.length)runIncoming(q);else if(!$('chat').children.length)welcome()};
   if(seen||cfg.mute||q.length){run();return}
   var v=$('vIntro');v.src='Emma-intro-1.mp4';v.style.display='block';v.muted=false;v.currentTime=0;
   var done=false;function fin(){if(done)return;done=true;v.style.display='none';try{v.pause()}catch(e){}try{localStorage.setItem('zan_emma_intro',day)}catch(e){}setTalk(false);run()}
@@ -506,7 +525,8 @@ if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=function(){};
 /* ---------- boot ---------- */
 $('bMute').textContent=cfg.mute?'🔇':'🔊';$('bMute').classList.toggle('off',cfg.mute);
 cfg.log.forEach(function(m){renderMsg(m);if(m.r==='u')hist.push({role:'user',parts:[{text:m.t}]});else if(m.r==='e')hist.push({role:'model',parts:[{text:JSON.stringify(m.j)}]})});
-pending=readIncoming();if(pending.length){var sp=document.querySelector('#start p');if(sp)sp.innerHTML='«'+String(pending[0].text).replace(/[<>&]/g,'')+'» آمادهٔ پرسیدن است.<br>برای شنیدن جواب خانم اما وارد شو.';var sb=$('bStart');if(sb)sb.textContent='ورود و شنیدن جواب'}
+pending=readIncoming();if(pending.length){cfg.log=[];hist=[];$('chat').innerHTML='';save()}
+if(pending.length){var sp=document.querySelector('#start p');if(sp)sp.innerHTML='«'+String(pending[0].text).replace(/[<>&]/g,'')+'» آمادهٔ پرسیدن است.<br>برای شنیدن جواب خانم اما وارد شو.';var sb=$('bStart');if(sb)sb.textContent='ورود و شنیدن جواب'}
 drawWords();window.addEventListener('storage',function(e){if(e.key===BOXK)drawWords()});
 if(pending.length&&/[?&]go=1/.test(location.search)){try{history.replaceState(null,'',location.pathname)}catch(e){}$('bStart').onclick()}
 window.EmmaClass={ask:function(t,m){mode=m||'auto';return ask(t)}};
