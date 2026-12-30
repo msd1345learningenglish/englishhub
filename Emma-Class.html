@@ -170,10 +170,12 @@ function setPill(kind,txt){var p=$('pill');p.className='pill'+(kind?' '+kind:'')
 function scrollDown(){var c=$('chat');c.scrollTop=c.scrollHeight}
 
 /* ---------- face ---------- */
+var TALKS=['Emma-talk.mp4','greet-morning.mp4','greet-afternoon.mp4','greet-evening.mp4'],tIdx=0;
+function nextTalk(){var v=$('vTalk'),n=tIdx;if(TALKS.length>1)while(n===tIdx)n=Math.floor(Math.random()*TALKS.length);tIdx=n;try{v.src=TALKS[n];v.load()}catch(e){}}
 function setTalk(on){
   talking=on;var v=$('vTalk');
   if(on){v.classList.add('on');var p=v.play();if(p&&p.catch)p.catch(function(){});setPill('', 'در حال صحبت')}
-  else{v.classList.remove('on');setTimeout(function(){if(!talking)try{v.pause()}catch(e){}},400);if(!busy)setPill('', 'آمادهٔ شنیدن')}
+  else{v.classList.remove('on');setTimeout(function(){if(!talking){try{v.pause()}catch(e){}nextTalk()}},450);if(!busy)setPill('', 'آمادهٔ شنیدن')}
 }
 
 /* ---------- speech out ---------- */
@@ -230,22 +232,28 @@ async function speak(j){
 }
 
 /* ---------- Gemini ---------- */
-var FALLBACK=['gemini-2.5-flash'];
+var FALLBACK=['gemini-2.5-flash','gemini-2.5-flash-lite','gemini-flash-lite-latest'];
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
 async function callGem(model,body,single){
-  var models=single?[model]:[model].concat(FALLBACK.filter(function(m){return m!==model})),err;
-  for(var i=0;i<models.length;i++){
-    var r;
-    try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(models[i])+':generateContent?key='+encodeURIComponent(cfg.key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}
-    catch(e){throw new Error('NET')}
-    var j={};try{j=await r.json()}catch(e){}
-    if(r.ok)return j;
-    var msg=(j.error&&j.error.message)||('HTTP '+r.status);
-    err=new Error(r.status+'|'+msg);
-    if(r.status===404||(r.status===400&&/model/i.test(msg)&&!/API key/i.test(msg)))continue;
-    throw err}
+  var models=single?[model]:[model].concat(FALLBACK.filter(function(m){return m!==model})),err,busySeen=false;
+  for(var pass=0;pass<2;pass++){
+    for(var i=0;i<models.length;i++){
+      var r;
+      try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(models[i])+':generateContent?key='+encodeURIComponent(cfg.key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}
+      catch(e){throw new Error('NET')}
+      var j={};try{j=await r.json()}catch(e){}
+      if(r.ok){j._model=models[i];return j}
+      var msg=(j.error&&j.error.message)||('HTTP '+r.status);
+      err=new Error(r.status+'|'+msg);
+      if(r.status===503||r.status===500||r.status===502||r.status===504)busySeen=true;
+      if(r.status===404||r.status===429||busySeen&&(r.status===503||r.status===500||r.status===502||r.status===504)||(r.status===400&&/model/i.test(msg)&&!/API key/i.test(msg)))continue;
+      throw err}
+    if(!busySeen||single||pass===1)break;
+    await sleep(2200)}
   throw err}
 function errText(e){var m=String(e&&e.message||e),c=m.split('|')[0];
   if(m==='NET')return 'اینترنت یا دسترسی به Gemini برقرار نیست.';
+  if(c==='503'||c==='500'||c==='502'||c==='504')return 'سرورهای Gemini الان شلوغ‌اند (مشکل از کلید تو نیست). چند ثانیه بعد دوباره بفرست.';
   if(c==='429')return 'سهمیهٔ Gemini پر شده است. کمی بعد دوباره امتحان کن یا سهمیهٔ حساب را ببین.';
   if(c==='400'&&/API key/i.test(m))return 'کلید API معتبر نیست. در تنظیمات دوباره وارد کن.';
   if(c==='401'||c==='403')return 'کلید API اجازهٔ استفاده ندارد یا محدود شده است.';
@@ -375,7 +383,7 @@ $('sSave').onclick=function(){readSet();$('mSet').classList.remove('open');toast
 $('sTts').onchange=function(){$('gBox').style.display=this.value==='gemini'?'':'none'};
 $('sRate').oninput=function(){$('rv').textContent=this.value};
 $('sTest').onclick=async function(){readSet();var r=$('tstR');if(!cfg.key){r.textContent='اول کلید را وارد کن.';return}r.textContent='در حال تست…';
-  try{var j=await callGem(cfg.model,{contents:[{parts:[{text:'Reply with the single word: OK'}]}]});r.textContent='✅ کلید و مدل کار می‌کند.'}catch(e){r.textContent='❌ '+errText(e)}};
+  try{var j=await callGem(cfg.model,{contents:[{parts:[{text:'Reply with the single word: OK'}]}]});r.textContent='✅ کلید کار می‌کند (مدل: '+(j._model||cfg.model)+')'}catch(e){r.textContent='❌ '+errText(e)}};
 $('bMute').onclick=function(){cfg.mute=!cfg.mute;save();$('bMute').textContent=cfg.mute?'🔇':'🔊';$('bMute').classList.toggle('off',cfg.mute);if(cfg.mute)stopSpeech()};
 $('bClr').onclick=function(){stopSpeech();cfg.log=[];hist=[];save();$('chat').innerHTML='';welcome(true)};
 $('stage').onclick=function(){if(talking||curAudio){stopSpeech();toast('صدا قطع شد',1200)}};
