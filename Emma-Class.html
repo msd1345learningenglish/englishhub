@@ -213,7 +213,7 @@ function wav(pcm,sr){var n=pcm.length,b=new ArrayBuffer(44+n),v=new DataView(b);
 function b64u8(b){var s=atob(b),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}
 async function geminiAudio(text,lang){
   lang=lang||'en';var ck=cfg.voice+'|'+lang+'|'+text,hit=await idb.get(ck);if(hit)return hit;
-  var body={contents:[{parts:[{text:(lang==='fa'?'Say this warmly and clearly in natural, fluent Persian (Farsi), like a friendly teacher: ':'Say this warmly and clearly in a natural American English accent, like a friendly teacher: ')+text}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:cfg.voice}}}}};
+  var body={contents:[{parts:[{text:(lang==='mix'?'You are Miss Emma, a friendly teacher. Read the FIRST line in a natural American English accent. Then pause briefly and read the SECOND line in natural, fluent Persian (Farsi). Warm and clear: \n':lang==='fa'?'Say this warmly and clearly in natural, fluent Persian (Farsi), like a friendly teacher: ':'Say this warmly and clearly in a natural American English accent, like a friendly teacher: ')+text}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:cfg.voice}}}}};
   var j=await callGem('gemini-2.5-flash-preview-tts',body,true);
   var p=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts,d=p&&p.find(function(x){return x.inlineData});
   if(!d)throw new Error('no audio');
@@ -241,20 +241,27 @@ async function speakGemini(text,tok,lang){
   return new Promise(function(res){var a=new Audio(URL.createObjectURL(new Blob([buf],{type:'audio/wav'})));curAudio=a;var stop=function(){};
     a.onplay=function(){if(tok===ttsTok){setTalk(true);stop=lipSync(a,tok)}};a.onended=function(){stop();res(true)};a.onerror=function(){stop();res(false)};
     var p=a.play();if(p&&p.catch)p.catch(function(){res(false)})})}
+var TTSBLK=0;try{TTSBLK=parseInt(localStorage.getItem('zan_emma_ttsblk')||'0',10)||0}catch(e){}
+function blockTts(msg){var day=/per\s*day|PerDay|daily|RPD/i.test(msg||'');TTSBLK=Date.now()+(day?6*3600000:75000);try{localStorage.setItem('zan_emma_ttsblk',String(TTSBLK))}catch(e){}
+  toast(day?'سهمیهٔ روزانهٔ صدای Gemini پر شد؛ فعلاً صدای گوشی. متن‌ها مشکلی ندارند.':'صدای Gemini موقتاً محدود شد؛ چند لحظه صدای گوشی.',4500)}
 async function speak(j){
   if(cfg.mute||!j)return;
   stopSpeech();var tok=++ttsTok;
-  var en=[j.en,j.example?'For example: '+j.example:'',j.question].filter(Boolean).join(' ');
-  var ok=false;
+  var enFull=[j.en,j.example?'For example: '+j.example:'',j.question].filter(Boolean).join(' ');
+  var ok=false,mixed=false;
   try{
-    var useG=cfg.tts==='gemini'&&cfg.key,faP=null;
-    if(useG&&cfg.fa&&j.fa){faP=geminiAudio(j.fa,'fa');faP.catch(function(){})}   /* Persian audio is prepared while English plays */
-    if(useG){try{ok=await speakGemini(en,tok,'en')}catch(e){toast('صدای Gemini در دسترس نبود؛ صدای گوشی استفاده شد');ok=false;faP=null}}
-    if(!ok&&tok===ttsTok)ok=await speakBrowser(en,'en',tok);
-    if(cfg.fa&&j.fa&&tok===ttsTok){
-      var fdone=false;
-      if(faP){try{fdone=await speakGemini(faP,tok,'fa')}catch(e){fdone=false}}
-      if(!fdone&&tok===ttsTok&&pickVoice('fa'))await speakBrowser(j.fa,'fa',tok);
+    var useG=cfg.tts==='gemini'&&cfg.key&&Date.now()>TTSBLK;
+    if(useG){
+      /* ONE Gemini voice request per answer (saves the free daily quota): English line (+ Persian line when enabled) */
+      var txt=j.en||enFull,both=cfg.fa&&j.fa;
+      try{
+        if(both){ok=await speakGemini(geminiAudio(j.en+'\n'+j.fa,'mix'),tok,'mix');mixed=ok}
+        else ok=await speakGemini(txt,tok,'en');
+      }catch(e){var m=String(e&&e.message||e);if(/^429/.test(m))blockTts(m);else toast('صدای Gemini در دسترس نبود؛ صدای گوشی استفاده شد');ok=false}
+    }
+    if(!ok&&tok===ttsTok)ok=await speakBrowser(enFull,'en',tok);
+    if(cfg.fa&&j.fa&&tok===ttsTok&&!mixed){
+      if(pickVoice('fa'))await speakBrowser(j.fa,'fa',tok);
     }
   }finally{if(tok===ttsTok)setTalk(false)}
 }
