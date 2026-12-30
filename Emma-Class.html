@@ -143,7 +143,7 @@ body{background:radial-gradient(circle at 20% 5%,rgba(37,99,235,.16),transparent
     <div id="gBox"><label>نام صدای Gemini</label>
       <select id="sVoice"><option>Kore</option><option>Aoede</option><option>Autonoe</option><option>Despina</option><option>Erinome</option><option>Gacrux</option><option>Zephyr</option></select></div>
     <div class="row"><input type="checkbox" id="sFab"><label style="margin:0" for="sFab">نمایش دکمهٔ شناور 🎓 «بپرس از خانم اما» در بقیهٔ صفحه‌ها</label></div>
-    <div class="row"><input type="checkbox" id="sFa"><label style="margin:0" for="sFa">خواندن توضیح فارسی هم (اگر گوشی صدای فارسی داشته باشد)</label></div>
+    <div class="row"><input type="checkbox" id="sFa"><label style="margin:0" for="sFa">خواندن توضیح فارسی هم (با صدای Gemini همیشه کار می‌کند؛ با صدای گوشی فقط اگر صدای فارسی نصب باشد)</label></div>
     <div><label>سرعت صدای گوشی: <span id="rv">0.92</span></label><input type="range" id="sRate" min="0.6" max="1.2" step="0.02" style="width:100%"></div>
     <small id="tstR"></small>
     <div class="mb"><button class="bs" id="sSave">ذخیره</button><button class="bc" id="sTest">تست کلید</button><button class="bc" id="sX">بستن</button></div>
@@ -207,17 +207,35 @@ var idb=(function(){var db;function open(){return new Promise(function(res,rej){
 function wav(pcm,sr){var n=pcm.length,b=new ArrayBuffer(44+n),v=new DataView(b);function s(o,t){for(var i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))}
   s(0,'RIFF');v.setUint32(4,36+n,true);s(8,'WAVE');s(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);s(36,'data');v.setUint32(40,n,true);new Uint8Array(b,44).set(pcm);return b}
 function b64u8(b){var s=atob(b),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}
-async function geminiAudio(text){
-  var ck=cfg.voice+'|'+text,hit=await idb.get(ck);if(hit)return hit;
-  var body={contents:[{parts:[{text:'Say this warmly and clearly in a natural American English accent, like a friendly teacher: '+text}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:cfg.voice}}}}};
+async function geminiAudio(text,lang){
+  lang=lang||'en';var ck=cfg.voice+'|'+lang+'|'+text,hit=await idb.get(ck);if(hit)return hit;
+  var body={contents:[{parts:[{text:(lang==='fa'?'Say this warmly and clearly in natural, fluent Persian (Farsi), like a friendly teacher: ':'Say this warmly and clearly in a natural American English accent, like a friendly teacher: ')+text}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:cfg.voice}}}}};
   var j=await callGem('gemini-2.5-flash-preview-tts',body,true);
   var p=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts,d=p&&p.find(function(x){return x.inlineData});
   if(!d)throw new Error('no audio');
   var buf=wav(b64u8(d.inlineData.data),24000);idb.put(ck,buf);return buf}
-async function speakGemini(text,tok){
-  var buf=await geminiAudio(text);if(tok!==ttsTok)return false;
-  return new Promise(function(res){var a=new Audio(URL.createObjectURL(new Blob([buf],{type:'audio/wav'})));curAudio=a;
-    a.onplay=function(){if(tok===ttsTok)setTalk(true)};a.onended=function(){res(true)};a.onerror=function(){res(false)};
+/* lip-rhythm: talk clip follows the loudness of Emma's voice */
+var AC=null;
+function lipSync(a,tok){
+  try{
+    var AX=window.AudioContext||window.webkitAudioContext;if(!AX)return function(){};
+    if(!AC)AC=new AX();if(AC.state==='suspended')AC.resume();
+    var src=AC.createMediaElementSource(a),an=AC.createAnalyser();an.fftSize=512;src.connect(an);an.connect(AC.destination);
+    var buf=new Uint8Array(an.fftSize),v=$('vTalk'),alive=true,peak=.05,open=false,lastChange=0;
+    (function tick(){
+      if(!alive||tok!==ttsTok)return;
+      an.getByteTimeDomainData(buf);var sum=0;for(var i=0;i<buf.length;i++){var x=(buf[i]-128)/128;sum+=x*x}
+      var lv=Math.sqrt(sum/buf.length);peak=Math.max(lv,peak*.995);var rel=lv/peak,now=performance.now();
+      if(rel>.28){v.playbackRate=Math.max(.7,Math.min(1.6,.7+rel*.9));if(!open&&now-lastChange>90){open=true;lastChange=now;var p=v.play();if(p&&p.catch)p.catch(function(){})}}
+      else if(open&&now-lastChange>140){open=false;lastChange=now;try{v.pause()}catch(e){}}
+      requestAnimationFrame(tick)})();
+    return function(){alive=false;try{$('vTalk').playbackRate=1}catch(e){}}
+  }catch(e){return function(){}}
+}
+async function speakGemini(text,tok,lang){
+  var buf=await (typeof text==='string'?geminiAudio(text,lang):text);if(tok!==ttsTok)return false;
+  return new Promise(function(res){var a=new Audio(URL.createObjectURL(new Blob([buf],{type:'audio/wav'})));curAudio=a;var stop=function(){};
+    a.onplay=function(){if(tok===ttsTok){setTalk(true);stop=lipSync(a,tok)}};a.onended=function(){stop();res(true)};a.onerror=function(){stop();res(false)};
     var p=a.play();if(p&&p.catch)p.catch(function(){res(false)})})}
 async function speak(j){
   if(cfg.mute||!j)return;
@@ -225,9 +243,15 @@ async function speak(j){
   var en=[j.en,j.example?'For example: '+j.example:'',j.question].filter(Boolean).join(' ');
   var ok=false;
   try{
-    if(cfg.tts==='gemini'&&cfg.key){try{ok=await speakGemini(en,tok)}catch(e){toast('صدای Gemini در دسترس نبود؛ صدای گوشی استفاده شد');ok=false}}
+    var useG=cfg.tts==='gemini'&&cfg.key,faP=null;
+    if(useG&&cfg.fa&&j.fa){faP=geminiAudio(j.fa,'fa');faP.catch(function(){})}   /* Persian audio is prepared while English plays */
+    if(useG){try{ok=await speakGemini(en,tok,'en')}catch(e){toast('صدای Gemini در دسترس نبود؛ صدای گوشی استفاده شد');ok=false;faP=null}}
     if(!ok&&tok===ttsTok)ok=await speakBrowser(en,'en',tok);
-    if(cfg.fa&&j.fa&&tok===ttsTok&&pickVoice('fa'))await speakBrowser(j.fa,'fa',tok);
+    if(cfg.fa&&j.fa&&tok===ttsTok){
+      var fdone=false;
+      if(faP){try{fdone=await speakGemini(faP,tok,'fa')}catch(e){fdone=false}}
+      if(!fdone&&tok===ttsTok&&pickVoice('fa'))await speakBrowser(j.fa,'fa',tok);
+    }
   }finally{if(tok===ttsTok)setTalk(false)}
 }
 
@@ -244,6 +268,7 @@ async function callGem(model,body,single){
       var j={};try{j=await r.json()}catch(e){}
       if(r.ok){j._model=models[i];return j}
       var msg=(j.error&&j.error.message)||('HTTP '+r.status);
+      if(r.status===400&&/think/i.test(msg)&&body.generationConfig&&body.generationConfig.thinkingConfig){delete body.generationConfig.thinkingConfig;i--;continue}
       err=new Error(r.status+'|'+msg);
       if(r.status===503||r.status===500||r.status===502||r.status===504)busySeen=true;
       if(r.status===404||r.status===429||busySeen&&(r.status===503||r.status===500||r.status===502||r.status===504)||(r.status===400&&/model/i.test(msg)&&!/API key/i.test(msg)))continue;
@@ -326,7 +351,7 @@ async function ask(text,opt){
     if(opt.img){parts.push({inlineData:{mimeType:'image/jpeg',data:opt.img.b64}});parts.push({text:'MODE=PHOTO. Read the handwritten/printed English sentence(s) in this image, put what you read inside correction as the corrected natural version, list the fixes in Persian inside fa, and give en, example, question as usual. '+(text?'Student note: '+text:'')})}
     else parts.push({text:wrap(text,m,opt.meta)});
     var hh=hist.slice(-12);while(hh.length&&hh[0].role!=='user')hh.shift();var contents=hh.concat([{role:'user',parts:parts}]);
-    var body={systemInstruction:{parts:[{text:sysPrompt()}]},contents:contents,generationConfig:{temperature:.8,responseMimeType:'application/json',responseSchema:{type:'OBJECT',properties:{en:{type:'STRING'},pron:{type:'STRING'},example:{type:'STRING'},correction:{type:'STRING'},fa:{type:'STRING'},question:{type:'STRING'}},required:['en','fa']}}};
+    var body={systemInstruction:{parts:[{text:sysPrompt()}]},contents:contents,generationConfig:{temperature:.8,thinkingConfig:{thinkingBudget:0},responseMimeType:'application/json',responseSchema:{type:'OBJECT',properties:{en:{type:'STRING'},pron:{type:'STRING'},example:{type:'STRING'},correction:{type:'STRING'},fa:{type:'STRING'},question:{type:'STRING'}},required:['en','fa']}}};
     var j=await callGem(cfg.model||D.model,body),c=j.candidates&&j.candidates[0],txt=c&&c.content&&c.content.parts&&c.content.parts.map(function(p){return p.text||''}).join('');
     if(!txt)throw new Error('0|پاسخی دریافت نشد (ممکن است فیلتر ایمنی فعال شده باشد).');
     var jj=parseJ(txt);th.remove();
