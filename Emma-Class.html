@@ -133,7 +133,7 @@ body{background:radial-gradient(circle at 20% 5%,rgba(37,99,235,.16),transparent
   </div>
 
   <div class="st" id="start">
-    <img src="Emma-face.jpg" alt="">
+    <img id="stImg" src="Emma-face.jpg" alt="">
     <h2>کلاس خانم اما</h2>
     <p>هر کلمه، جمله یا سؤالی که داری بنویس یا بگو.<br>خانم اما با لهجهٔ آمریکایی و توضیح فارسی جواب می‌دهد.</p>
     <button id="bStart">ورود به کلاس</button>
@@ -198,12 +198,13 @@ function pickLook(first){var n=-1,i;
   if(n===lIdx&&cl.length<2)return;lIdx=n;
   var op=n?'50% 40%':'50% 12%';im.style.objectPosition=op;v.style.objectPosition=op;
   try{if(im.getAttribute('src')!==LOOKS[n][1])im.src=LOOKS[n][1];v.src=clip;v.load()}catch(e){}}
-function nextTalk(){pickLook(false)}
-pickLook(true);
+var lookUsed=false;
+pickLook(true);try{var _si=$('stImg');_si.src=LOOKS[lIdx][1];_si.style.objectPosition=lIdx?'50% 18%':'50% 12%'}catch(e){}
+var engLbl='';function lbl(x){engLbl=x;if(talking)setPill('speak','در حال صحبت · '+x)}
 function setTalk(on){
   talking=on;var v=$('vTalk');
-  if(on){v.classList.add('on');var p=v.play();if(p&&p.catch)p.catch(function(){});setPill('speak','در حال صحبت')}
-  else{v.classList.remove('on');setTimeout(function(){if(!talking){try{v.pause()}catch(e){}nextTalk()}},450);if(!busy)setPill('', 'آمادهٔ شنیدن')}
+  if(on){v.classList.add('on');var p=v.play();if(p&&p.catch)p.catch(function(){});setPill('speak','در حال صحبت'+(engLbl?' · '+engLbl:''))}
+  else{v.classList.remove('on');setTimeout(function(){if(!talking){try{v.pause()}catch(e){}}},450);if(!busy)setPill('', 'آمادهٔ شنیدن')}
 }
 
 /* ---------- speech out ---------- */
@@ -216,8 +217,7 @@ var audioBlocked=false;
 var pulse={on:false,last:0,seen:false,t0:0,iv:0};
 function pulseStart(){pulse.on=true;pulse.seen=false;pulse.last=0;pulse.t0=Date.now();clearInterval(pulse.iv);
   pulse.iv=setInterval(function(){var v=$('vTalk');if(!pulse.on){clearInterval(pulse.iv);return}
-    if(!pulse.seen){if(Date.now()-pulse.t0>1800)clearInterval(pulse.iv);return}   /* engine gives no word events: keep the loop running */
-    if(Date.now()-pulse.last<420){var p=v.play();if(p&&p.catch)p.catch(function(){})}else{try{v.pause()}catch(e){}}},120)}
+    var p=v.play();if(p&&p.catch)p.catch(function(){})},200)}
 function pulseStop(){pulse.on=false;clearInterval(pulse.iv)}
 function speakBrowser(text,lang,tok){
   return new Promise(function(res){
@@ -230,7 +230,7 @@ function speakBrowser(text,lang,tok){
       if(v){u.voice=v;u.lang=v.lang}else u.lang=lang==='en'?'en-US':'fa-IR';
       u.rate=cfg.rate;u.pitch=1;
       function end(){if(fin)return;fin=true;clearInterval(poll);next()}
-      u.onstart=function(){if(tok===ttsTok&&!talking)setTalk(true)};
+      u.onstart=function(){if(tok===ttsTok){engLbl='گوشی';if(!talking)setTalk(true);else lbl('گوشی')}};
       u.onboundary=function(){pulse.seen=true;pulse.last=Date.now()};
       u.onend=end;u.onerror=function(ev){if(ev&&ev.error==='not-allowed')audioBlocked=true;end()};
       /* some phones never fire onend: poll the engine and move on when it is silent */
@@ -272,35 +272,35 @@ async function geminiAudio(text,lang){
   if(!d)throw new Error('no audio');
   var buf=wav(cleanPcm(b64u8(d.inlineData.data),24000),24000);idb.put(ck,buf);return buf}
 /* lip-rhythm: talk clip follows the loudness of Emma's voice */
-var AC=null;
-function lipSync(a,tok){
-  try{
-    var AX=window.AudioContext||window.webkitAudioContext;if(!AX)return function(){};
-    if(!AC){try{AC=new AX({sampleRate:24000})}catch(e){AC=new AX()}}if(AC.state==='suspended')AC.resume();
-    var src=AC.createMediaElementSource(a),an=AC.createAnalyser();an.fftSize=512;src.connect(an);an.connect(AC.destination);
-    var buf=new Uint8Array(an.fftSize),v=$('vTalk'),alive=true,peak=.05,open=false,lastChange=0;
-    (function tick(){
-      if(!alive||tok!==ttsTok)return;
-      an.getByteTimeDomainData(buf);var sum=0;for(var i=0;i<buf.length;i++){var x=(buf[i]-128)/128;sum+=x*x}
-      var lv=Math.sqrt(sum/buf.length);peak=Math.max(lv,peak*.995);var rel=lv/peak,now=performance.now();
-      if(rel>.28){v.playbackRate=Math.max(.7,Math.min(1.6,.7+rel*.9));if(!open&&now-lastChange>90){open=true;lastChange=now;var p=v.play();if(p&&p.catch)p.catch(function(){})}}
-      else if(open&&now-lastChange>140){open=false;lastChange=now;try{v.pause()}catch(e){}}
-      requestAnimationFrame(tick)})();
-    return function(){alive=false;try{var vv=$('vTalk');vv.playbackRate=1;vv.pause()}catch(e){}}
-  }catch(e){return function(){}}
-}
+/* mouth follows the real loudness of the audio file (computed from the WAV itself: no WebAudio, so no extra processing of the sound) */
+function envOf(buf){var n=Math.max(0,(buf.byteLength-44)>>1),dv=new DataView(buf,44,n*2),win=480,m=Math.ceil(n/win),e=new Float32Array(m),i,j;
+  for(i=0;i<m;i++){var sum=0,c=0;for(j=i*win;j<(i+1)*win&&j<n;j++){var x=dv.getInt16(j*2,true)/32768;sum+=x*x;c++}e[i]=c?Math.sqrt(sum/c):0}
+  var so=Array.prototype.slice.call(e).sort(function(a,b){return a-b}),ref=Math.max(so[Math.floor(so.length*.9)]||0,.004);return{e:e,ref:ref}}
+var gapT=0;
 async function speakGemini(text,tok,lang){
   var buf=await (typeof text==='string'?geminiAudio(text,lang):text);if(tok!==ttsTok)return false;
-  return new Promise(function(res){var a=new Audio(URL.createObjectURL(new Blob([buf],{type:'audio/wav'})));curAudio=a;var stop=function(){};
-    a.onplay=function(){if(tok===ttsTok){setTalk(true);stop=lipSync(a,tok)}};a.onended=function(){stop();res(true)};a.onerror=function(){stop();res(false)};
-    var p=a.play();if(p&&p.catch)p.catch(function(){audioBlocked=true;res(false)})})}
+  return new Promise(function(res){var a=new Audio(URL.createObjectURL(new Blob([buf],{type:'audio/wav'})));a.preload='auto';curAudio=a;
+    var env=envOf(buf),alive=false,open=false,lastLoud=0,v=$('vTalk');
+    function vp(){var p=v.play();if(p&&p.catch)p.catch(function(){})}
+    function tick(){if(!alive||tok!==ttsTok)return;
+      var i=Math.floor((a.currentTime+.05)*50),lvl=i<env.e.length?env.e[i]/env.ref:0,now=performance.now();
+      if(lvl>.10)lastLoud=now;
+      var want=(now-lastLoud)<380;
+      if(want){v.playbackRate=Math.max(.8,Math.min(1.35,.8+lvl*.5))}
+      if(want&&!open){open=true;vp()}else if(!want&&open){open=false;try{v.pause()}catch(e){}}
+      requestAnimationFrame(tick)}
+    function fin(ok){alive=false;try{v.playbackRate=1}catch(e){}if(open){try{v.pause()}catch(e){}}clearTimeout(gapT);
+      gapT=setTimeout(function(){if(tok===ttsTok&&talking){$('vTalk').classList.remove('on')}},700);res(ok)}
+    a.onplay=function(){if(tok!==ttsTok)return;clearTimeout(gapT);talking=true;v.classList.add('on');engLbl='Gemini';setPill('speak','در حال صحبت · Gemini');alive=true;lastLoud=-1e9;open=false;try{v.pause()}catch(e){}requestAnimationFrame(tick)};
+    a.onended=function(){fin(true)};a.onerror=function(){fin(false)};
+    var p=a.play();if(p&&p.catch)p.catch(function(){audioBlocked=true;fin(false)})})}
 /* Persian voice without Gemini: phone Persian voice if installed, else Google Translate voice (unofficial, best-effort) */
 function speakFaWeb(text,tok){
   var parts=[];splitSent(text).forEach(function(x){while(x.length>170){var k=x.lastIndexOf(' ',170);if(k<40)k=170;parts.push(x.slice(0,k));x=x.slice(k)}if(x.trim())parts.push(x)});
   return new Promise(function(res){var i=0,okAny=false;
     function next(){if(tok!==ttsTok)return res(okAny);if(i>=parts.length)return res(okAny);
       var a=new Audio('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=fa&q='+encodeURIComponent(parts[i++]));curAudio=a;
-      a.onplay=function(){okAny=true;if(tok===ttsTok&&!talking)setTalk(true)};a.onended=next;a.onerror=function(){res(okAny)};
+      a.onplay=function(){okAny=true;if(tok===ttsTok){engLbl='گوگل';if(!talking)setTalk(true);else lbl('گوگل')}};a.onended=next;a.onerror=function(){res(okAny)};
       var p=a.play();if(p&&p.catch)p.catch(function(er){if(er&&er.name==='NotAllowedError')audioBlocked=true;res(okAny)})}
     next()})}
 async function speakFa(text,tok){
@@ -440,7 +440,7 @@ function renderMsg(m){
     if(j.question)d.appendChild(hv('q',j.question,W));
     var f=h('div','ft'),b=h('button','sb','🔊 دوباره');b.onclick=function(){speak(j)};f.appendChild(b);
     var cp=h('button','sb','📋 کپی');cp.onclick=function(){var t=[j.en,j.example,j.correction,j.fa].filter(Boolean).join('\n');try{navigator.clipboard.writeText(t);toast('کپی شد')}catch(e){toast('کپی نشد')}};f.appendChild(cp);
-    if(W){f.appendChild(sc('🌐 YouGlish',function(){window.open('https://youglish.com/pronounce/'+encodeURIComponent(W.toLowerCase())+'/english/us','_blank')}));f.appendChild(sc('🎬 فیلم',function(){goTo('mv',W)}));f.appendChild(sc('🎴 فلش',function(){goTo('fl',W)}))}
+    if(W){f.appendChild(sc('🗣️ YouGlish',function(){window.open('https://youglish.com/pronounce/'+encodeURIComponent(W.toLowerCase())+'/english/us','_blank')}));f.appendChild(sc('🎬 PlayPhrase',function(){window.open('https://www.playphrase.me/#/search?q='+encodeURIComponent(W.toLowerCase()),'_blank')}));f.appendChild(sc('🎞️ Yarn',function(){window.open('https://getyarn.io/yarn-find?text='+encodeURIComponent(W.toLowerCase()),'_blank')}));f.appendChild(sc('🎴 فلش',function(){goTo('fl',W)}))}
     d.appendChild(f)}
   $('chat').appendChild(d);if(m.r==='e'&&m.j&&m.j._w){var c=$('chat');c.style.scrollBehavior='auto';c.scrollTop+=d.getBoundingClientRect().top-c.getBoundingClientRect().top-4}else scrollDown();return d}
 function addLog(m){var s=Object.assign({},m);delete s.img;cfg.log.push(s);save()}
@@ -452,7 +452,7 @@ function offline(t){
   return null}
 async function ask(text,opt){
   opt=opt||{};text=(text||'').trim();if(!text&&!opt.img)return;if(busy)return;
-  stopSpeech();busy=true;if(/^[A-Za-z'’\-]{1,30}$/.test(text))markSeen(text);
+  stopSpeech();busy=true;if(lookUsed)pickLook(false);lookUsed=true;try{$('vTalk').currentTime=0}catch(e){}if(/^[A-Za-z'’\-]{1,30}$/.test(text))markSeen(text);
   var m=opt.img?'photo':modeOf(text),shown=text||'📷 عکس جمله';
   var um={r:'u',t:shown,img:opt.img?opt.img.url:null},ub=renderMsg(um);addLog(um);
   var th=h('div','m e');th.innerHTML='<div class="dots"><span></span><span></span><span></span></div>';$('chat').appendChild(th);scrollDown();setPill('think','دارم فکر می‌کنم…');
@@ -573,7 +573,13 @@ $('langSw').onclick=function(e){var l=e.target.getAttribute&&e.target.getAttribu
 /* ---------- start / welcome / incoming ---------- */
 var pending=[];
 function welcome(noSpeak){
-  var j={en:"Hi! I'm Miss Emma. Send me a word, a sentence to correct, or just talk to me.",pron:'',example:'',correction:'',fa:'سلام! من خانم اما هستم. یک کلمه، یک جمله برای اصلاح یا هر سؤالی بفرست؛ با لهجهٔ آمریکایی و توضیح فارسی جواب می‌دهم.',question:'What would you like to practice today?'};
+  var hr=new Date().getHours(),part=hr<12?'morning':hr<18?'afternoon':'evening',pf={morning:'صبح بخیر',afternoon:'عصر بخیر',evening:'شب بخیر'}[part];
+  var V=[
+   {en:"Good "+part+"! I'm Miss Emma. Send me a word, a sentence to correct, or just talk to me.",fa:pf+'! من خانم اما هستم. یک کلمه، یک جمله برای اصلاح یا هر سؤالی بفرست؛ با لهجهٔ آمریکایی و توضیح فارسی جواب می‌دهم.',question:'What would you like to practice today?'},
+   {en:"Hello again! It's great to see you. Ready for some English practice?",fa:'سلام دوباره! خوشحالم که می‌بینمت. برای تمرین انگلیسی آماده‌ای؟ هر کلمه یا جمله‌ای داری بفرست.',question:'Which word shall we start with?'},
+   {en:"Welcome to class! Tell me a word you are not sure about, and we will learn it together.",fa:'به کلاس خوش آمدی! کلمه‌ای که مطمئن نیستی را بگو تا با هم یادش بگیریم.',question:'What is your word for today?'},
+   {en:"Hi there! I'm so glad you're here. Let's make today's English fun and easy.",fa:'سلام! خیلی خوشحالم که آمدی. بیا امروز انگلیسی را راحت و جذاب یاد بگیریم.',question:'What would you like to learn first?'}];
+  var j=V[Math.floor(Math.random()*V.length)];j.pron='';j.example='';j.correction='';
   var m={r:'e',j:j};renderMsg(m);if(!noSpeak)speak(j)}
 function readIncoming(){
   var q=[];
@@ -588,7 +594,7 @@ function begin(){
   started=true;$('start').style.display='none';
   var day=new Date().toDateString(),seen=false;try{seen=localStorage.getItem('zan_emma_intro')===day}catch(e){}
   var q=pending,run=function(){if(q.length)runIncoming(q);else if(!$('chat').children.length)welcome()};
-  if(seen||cfg.mute||q.length){run();return}
+  run();return;
   var v=$('vIntro');v.src='Emma-intro-1.mp4';v.style.display='block';v.muted=false;v.currentTime=0;
   var done=false;function fin(){if(done)return;done=true;v.style.display='none';try{v.pause()}catch(e){}try{localStorage.setItem('zan_emma_intro',day)}catch(e){}setTalk(false);run()}
   v.onended=fin;v.onerror=fin;setTimeout(fin,9000);$('stage').addEventListener('click',function sk(){if(!done){fin()}$('stage').removeEventListener('click',sk)});
