@@ -372,7 +372,7 @@ async function callGem(model,body,single,think){
   var models=[model].concat(FALLBACK.filter(function(m){return m!==model}));
   if(pm&&Date.now()-pm.t<600000&&models.indexOf(pm.m)>0){models.splice(models.indexOf(pm.m),1);models.unshift(pm.m)}
   var errs=[];
-  for(var pass=0;pass<2;pass++){
+  for(var pass=0;pass<4;pass++){
     var res=await new Promise(function(resolve){
       var done=false,launched=0,failed=0,acs=[],timers=[];
       function finish(v){if(done)return;done=true;timers.forEach(clearTimeout);acs.forEach(function(a){a.__lost=true;try{a.abort()}catch(e){}});resolve(v)}
@@ -388,7 +388,7 @@ async function callGem(model,body,single,think){
       for(var k=1;k<models.length;k++)(function(k){timers.push(setTimeout(function(){launch(k)},3800*k))})(k)});
     if(res.ok){var mm=models[res.i];pm=mm!==model?{m:mm,t:Date.now()}:null;return res.ok}
     var e=res.err,c=errCode(e);
-    if(pass===0&&/^50\d$/.test(c)){await sleep(1500);errs=[];continue}
+    if(pass<3&&/^50\d$/.test(c)){await sleep([2000,4500,8000][pass]);errs=[];continue}
     throw e}
   throw pickErr(errs)}
 function errText(e){var m=String(e&&e.message||e),c=m.split('|')[0];
