@@ -11,6 +11,7 @@
 html,body{height:100%}
 body{background:radial-gradient(circle at 20% 5%,rgba(37,99,235,.16),transparent 40%),radial-gradient(circle at top center,#122447 0%,var(--bg) 60%);color:var(--text);font-family:Vazirmatn,Tahoma,system-ui,sans-serif;overflow:hidden}
 .app{max-width:480px;height:100dvh;margin:0 auto;display:flex;flex-direction:column;background:rgba(6,14,31,.6);position:relative}
+.ttl b,.ttl i{white-space:nowrap}.ttl i{font-size:.5rem!important;letter-spacing:1.5px!important}@media(max-width:430px){.ttl i{display:none}}
 .hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 10px;background:linear-gradient(90deg,rgba(12,25,51,.98),rgba(20,38,78,.98));border-bottom:1px solid var(--line);direction:ltr}
 .ttl{display:flex;align-items:baseline;gap:7px;direction:ltr}.ttl b{font-family:Georgia,'Times New Roman',serif;font-size:1.05rem;font-style:italic;letter-spacing:.3px;background:linear-gradient(90deg,#fde68a,#eab308);-webkit-background-clip:text;background-clip:text;color:transparent}.ttl i{font-style:normal;font-size:.5rem;letter-spacing:2.2px;color:#7dd3fc;border:1px solid rgba(125,211,252,.4);border-radius:99px;padding:1px 7px}
 .hd h1{font-size:.9rem;color:var(--gold2);font-weight:700;line-height:1.3}.hd p{font-size:.64rem;color:var(--muted)}
@@ -19,8 +20,9 @@ body{background:radial-gradient(circle at 20% 5%,rgba(37,99,235,.16),transparent
 .ib.off{opacity:.55}
 /* stage */
 .hl{color:#6ee7b7;font-weight:800;font-size:1.08em}.hlu{font-size:1.08em}
-.stage{position:relative;background:#0a1630;border-bottom:1px solid var(--line);aspect-ratio:892/720;max-height:36dvh;width:100%;margin:0 auto;overflow:hidden;cursor:pointer}
+.stage{position:relative;background:#0a1630;border-bottom:1px solid var(--line);aspect-ratio:892/720;max-height:38dvh;width:100%;margin:0 auto;overflow:hidden;cursor:pointer}
 .stage img,.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 12%;display:block}
+.stage.big{max-height:70dvh;aspect-ratio:720/900}.stage.big img,.stage.big video{object-position:50% 0!important}
 .stage img{animation:breathe 6s ease-in-out infinite}
 @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.012) translateY(-.4%)}}
 #vTalk{opacity:0;transition:opacity .35s}
@@ -150,6 +152,7 @@ body{background:radial-gradient(circle at 20% 5%,rgba(37,99,235,.16),transparent
       <select id="sTts"><option value="browser">صدای آمریکایی خود گوشی (رایگان، بدون اینترنت)</option><option value="gemini">صدای Gemini (طبیعی‌تر، سهمیه دارد)</option></select></div>
     <div id="gBox"><label>نام صدای Gemini</label>
       <select id="sVoice"><option>Kore</option><option>Aoede</option><option>Autonoe</option><option>Despina</option><option>Erinome</option><option>Gacrux</option><option>Zephyr</option></select></div>
+    <div><label>لباس خانم اما</label><select id="sLook"><option value="auto">خودکار (هر بار یک لباس)</option><option value="classic">کت سرمه‌ای (همیشگی)</option><option value="maroon">زرشکی</option><option value="navy-floral">سرمه‌ای گل‌دار</option><option value="green">سبز دکمه‌دار</option><option value="charcoal">کت زغالی</option><option value="cream">کرمی پاپیونی</option><option value="navy-blazer">کت سرمه‌ای (حرکت دست)</option><option value="rust">کت قهوه‌ای-نارنجی (با قلم)</option><option value="green-jacket">کت سبز زیتونی (با قلم)</option></select></div>
     <div class="row"><input type="checkbox" id="sFab"><label style="margin:0" for="sFab">نمایش دکمهٔ شناور 🎓 «بپرس از خانم اما» در بقیهٔ صفحه‌ها</label></div>
     <div class="row"><input type="checkbox" id="sAuto"><label style="margin:0" for="sAuto">بعد از صحبت، خودکار بفرست (اگر خاموش باشد، اول متن را می‌بینی و اصلاح می‌کنی)</label></div>
     <div class="row"><input type="checkbox" id="sFa"><label style="margin:0" for="sFa">خواندن توضیح فارسی هم (با صدای گوشی: صدای فارسی گوشی، وگرنه صدای آنلاین گوگل)</label></div>
@@ -164,7 +167,7 @@ body{background:radial-gradient(circle at 20% 5%,rgba(37,99,235,.16),transparent
 (function(){
 'use strict';
 var LSK='zan_emma_v1',BOXK='acad_box_v1',INK='wf_emma_in',$=function(i){return document.getElementById(i)};
-var D={key:'',model:'gemini-flash-latest',tts:'browser',voice:'Kore',fa:false,rate:.92,mute:false,log:[]};
+var D={look:'auto',key:'',model:'gemini-flash-latest',tts:'browser',voice:'Kore',fa:false,rate:.92,mute:false,log:[]};
 var cfg=(function(){try{return Object.assign({},D,JSON.parse(localStorage.getItem(LSK)||'{}'))}catch(e){return Object.assign({},D)}})();
 function save(){try{var c=Object.assign({},cfg);c.log=cfg.log.slice(-40);localStorage.setItem(LSK,JSON.stringify(c))}catch(e){}}
 var mode='auto',micLang='en-US',busy=false,talking=false,lastAct=Date.now(),ttsTok=0,curAudio=null,started=false;
@@ -179,8 +182,24 @@ function setPill(kind,txt){var p=$('pill');p.className='pill'+(kind?' '+kind:'')
 function scrollDown(){var c=$('chat');c.scrollTop=c.scrollHeight}
 
 /* ---------- face ---------- */
-var TALKS=['Emma-talk.mp4','greet-morning.mp4','greet-afternoon.mp4','greet-evening.mp4'],tIdx=0;
-function nextTalk(){var v=$('vTalk'),n=tIdx;if(TALKS.length>1)while(n===tIdx)n=Math.floor(Math.random()*TALKS.length);tIdx=n;try{v.src=TALKS[n];v.load()}catch(e){}}
+var LOOKS=[['classic','Emma-idle.jpg',['Emma-talk.mp4']],
+ ['maroon','Emma-look-maroon.jpg',['Emma-look-maroon.mp4','Emma-act-maroon.mp4']],
+ ['navy-floral','Emma-look-navy-floral.jpg',['Emma-look-navy-floral.mp4','Emma-act-navy-floral.mp4']],
+ ['green','Emma-look-green.jpg',['Emma-look-green.mp4']],
+ ['charcoal','Emma-look-charcoal.jpg',['Emma-look-charcoal.mp4']],
+ ['cream','Emma-look-cream.jpg',['Emma-look-cream.mp4']],
+ ['navy-blazer','Emma-act-navy-blazer.jpg',['Emma-act-navy-blazer.mp4']],
+ ['rust','Emma-act-rust.jpg',['Emma-act-rust.mp4']],
+ ['green-jacket','Emma-act-green-jacket.jpg',['Emma-act-green-jacket.mp4']]],lIdx=-1;
+function pickLook(first){var n=-1,i;
+  if(cfg.look&&cfg.look!=='auto'){for(i=0;i<LOOKS.length;i++)if(LOOKS[i][0]===cfg.look)n=i}
+  if(n<0){n=Math.floor(Math.random()*LOOKS.length);if(!first)while(n===lIdx)n=Math.floor(Math.random()*LOOKS.length)}
+  var cl=LOOKS[n][2],clip=cl[Math.floor(Math.random()*cl.length)],v=$('vTalk'),im=$('vIdle');
+  if(n===lIdx&&cl.length<2)return;lIdx=n;
+  var op=n?'50% 40%':'50% 12%';im.style.objectPosition=op;v.style.objectPosition=op;
+  try{if(im.getAttribute('src')!==LOOKS[n][1])im.src=LOOKS[n][1];v.src=clip;v.load()}catch(e){}}
+function nextTalk(){pickLook(false)}
+pickLook(true);
 function setTalk(on){
   talking=on;var v=$('vTalk');
   if(on){v.classList.add('on');var p=v.play();if(p&&p.catch)p.catch(function(){});setPill('speak','در حال صحبت')}
@@ -227,6 +246,13 @@ var idb=(function(){var db;function open(){return new Promise(function(res,rej){
   put:function(k,v){return open().then(function(d){d.transaction('a','readwrite').objectStore('a').put(v,k)}).catch(function(){})}}})();
 function wav(pcm,sr){var n=pcm.length,b=new ArrayBuffer(44+n),v=new DataView(b);function s(o,t){for(var i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))}
   s(0,'RIFF');v.setUint32(4,36+n,true);s(8,'WAVE');s(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);s(36,'data');v.setUint32(40,n,true);new Uint8Array(b,44).set(pcm);return b}
+function cleanPcm(u,sr){var n=u.length&~1,m=n>>1,sm=new Int16Array(m),dv=new DataView(u.buffer,u.byteOffset,n);for(var i=0;i<m;i++)sm[i]=dv.getInt16(i*2,true);
+  var fi=Math.round(sr*.012),fo=Math.round(sr*.05);
+  /* drop a click-like spike at the very start/end, then fade edges and pad silence */
+  for(var k=0;k<m&&k<fi;k++)sm[k]=Math.round(sm[k]*k/fi);
+  for(var k2=0;k2<m&&k2<fo;k2++)sm[m-1-k2]=Math.round(sm[m-1-k2]*k2/fo);
+  var pre=Math.round(sr*.08),post=Math.round(sr*.15),out=new Uint8Array((pre+m+post)*2),ov=new DataView(out.buffer);
+  for(var j=0;j<m;j++)ov.setInt16((pre+j)*2,sm[j],true);return out}
 function b64u8(b){var s=atob(b),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}
 var TTSM=['gemini-3.8-flash-lite-tts','gemini-3.8-flash-tts','gemini-3.1-flash-tts-preview','gemini-2.5-flash-preview-tts'],ttsOff={};
 async function ttsCall(body){
@@ -239,18 +265,18 @@ async function ttsCall(body){
       throw e}}
   throw last||new Error('429|no tts model')}
 async function geminiAudio(text,lang){
-  lang=lang||'en';var ck=cfg.voice+'|'+lang+'|'+text,hit=await idb.get(ck);if(hit)return hit;
+  lang=lang||'en';var ck='v2|'+cfg.voice+'|'+lang+'|'+text,hit=await idb.get(ck);if(hit)return hit;
   var body={contents:[{parts:[{text:(lang==='mix'?'You are Miss Emma, a friendly teacher. Read the FIRST line in a natural American English accent. Then pause briefly and read the SECOND line in natural, fluent Persian (Farsi). Warm and clear: \n':lang==='fa'?'Say this warmly and clearly in natural, fluent Persian (Farsi), like a friendly teacher: ':'Say this warmly and clearly in a natural American English accent, like a friendly teacher: ')+text}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:cfg.voice}}}}};
   var j=await ttsCall(body);
   var p=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts,d=p&&p.find(function(x){return x.inlineData});
   if(!d)throw new Error('no audio');
-  var buf=wav(b64u8(d.inlineData.data),24000);idb.put(ck,buf);return buf}
+  var buf=wav(cleanPcm(b64u8(d.inlineData.data),24000),24000);idb.put(ck,buf);return buf}
 /* lip-rhythm: talk clip follows the loudness of Emma's voice */
 var AC=null;
 function lipSync(a,tok){
   try{
     var AX=window.AudioContext||window.webkitAudioContext;if(!AX)return function(){};
-    if(!AC)AC=new AX();if(AC.state==='suspended')AC.resume();
+    if(!AC){try{AC=new AX({sampleRate:24000})}catch(e){AC=new AX()}}if(AC.state==='suspended')AC.resume();
     var src=AC.createMediaElementSource(a),an=AC.createAnalyser();an.fftSize=512;src.connect(an);an.connect(AC.destination);
     var buf=new Uint8Array(an.fftSize),v=$('vTalk'),alive=true,peak=.05,open=false,lastChange=0;
     (function tick(){
@@ -398,7 +424,7 @@ function hv(cls,txt,w){var d=h('div',cls);txt=String(txt||'');
   if(last<txt.length)d.appendChild(document.createTextNode(txt.slice(last)));return d}
 function hlWord(t){t=String(t||'').trim();return(/^[A-Za-z][A-Za-z'’\- ]{0,38}$/.test(t)&&t.split(/\s+/).length<=3)?t:''}
 function sc(t,fn){var b=h('button','sb sc',t);b.onclick=fn;return b}
-function act(k,w){try{if(window.parent!==window&&window.parent.__hubEmmaAct){window.parent.__hubEmmaAct(k,w);return}}catch(e){}
+function goTo(k,w){try{if(window.parent!==window&&window.parent.__hubEmmaAct){window.parent.__hubEmmaAct(k,w);return}}catch(e){}
   if(k==='mv'){location.href='Movie.html#wf='+encodeURIComponent(w);return}toast('این میان‌بر فقط داخل کلاس اما در صفحهٔ اصلی کار می‌کند؛ 🎴 را از خود کلمه بزن.',4000)}
 function renderMsg(m){
   var d;
@@ -414,7 +440,7 @@ function renderMsg(m){
     if(j.question)d.appendChild(hv('q',j.question,W));
     var f=h('div','ft'),b=h('button','sb','🔊 دوباره');b.onclick=function(){speak(j)};f.appendChild(b);
     var cp=h('button','sb','📋 کپی');cp.onclick=function(){var t=[j.en,j.example,j.correction,j.fa].filter(Boolean).join('\n');try{navigator.clipboard.writeText(t);toast('کپی شد')}catch(e){toast('کپی نشد')}};f.appendChild(cp);
-    if(W){f.appendChild(sc('🌐 YouGlish',function(){window.open('https://youglish.com/pronounce/'+encodeURIComponent(W.toLowerCase())+'/english/us','_blank')}));f.appendChild(sc('🎬 فیلم',function(){act('mv',W)}));f.appendChild(sc('🎴 فلش',function(){act('fl',W)}))}
+    if(W){f.appendChild(sc('🌐 YouGlish',function(){window.open('https://youglish.com/pronounce/'+encodeURIComponent(W.toLowerCase())+'/english/us','_blank')}));f.appendChild(sc('🎬 فیلم',function(){goTo('mv',W)}));f.appendChild(sc('🎴 فلش',function(){goTo('fl',W)}))}
     d.appendChild(f)}
   $('chat').appendChild(d);if(m.r==='e'&&m.j&&m.j._w){var c=$('chat');c.style.scrollBehavior='auto';c.scrollTop+=d.getBoundingClientRect().top-c.getBoundingClientRect().top-4}else scrollDown();return d}
 function addLog(m){var s=Object.assign({},m);delete s.img;cfg.log.push(s);save()}
@@ -522,8 +548,8 @@ function drawWords(){
 })();
 
 /* ---------- settings ---------- */
-function openSet(){$('sKey').value=cfg.key;$('sModel').value=cfg.model;$('sTts').value=cfg.tts;$('sVoice').value=cfg.voice;$('sFa').checked=cfg.fa;$('sAuto').checked=!!cfg.auto;try{$('sFab').checked=localStorage.getItem('hub_emma_fab_hidden')!=='1'}catch(e){}$('sRate').value=cfg.rate;$('rv').textContent=cfg.rate;$('gBox').style.display=cfg.tts==='gemini'?'':'none';$('tstR').textContent='';$('mSet').classList.add('open')}
-function readSet(){cfg.key=$('sKey').value.trim();cfg.model=$('sModel').value.trim()||D.model;cfg.tts=$('sTts').value;cfg.voice=$('sVoice').value;cfg.fa=$('sFa').checked;cfg.auto=$('sAuto').checked;try{localStorage.setItem('hub_emma_fab_hidden',$('sFab').checked?'':'1')}catch(e){}cfg.rate=parseFloat($('sRate').value)||.92;save()}
+function openSet(){$('sKey').value=cfg.key;$('sModel').value=cfg.model;$('sTts').value=cfg.tts;$('sVoice').value=cfg.voice;$('sFa').checked=cfg.fa;$('sAuto').checked=!!cfg.auto;$('sLook').value=cfg.look||'auto';try{$('sFab').checked=localStorage.getItem('hub_emma_fab_hidden')!=='1'}catch(e){}$('sRate').value=cfg.rate;$('rv').textContent=cfg.rate;$('gBox').style.display=cfg.tts==='gemini'?'':'none';$('tstR').textContent='';$('mSet').classList.add('open')}
+function readSet(){cfg.key=$('sKey').value.trim();cfg.model=$('sModel').value.trim()||D.model;cfg.tts=$('sTts').value;cfg.voice=$('sVoice').value;cfg.fa=$('sFa').checked;cfg.auto=$('sAuto').checked;cfg.look=$('sLook').value;pickLook(true);try{localStorage.setItem('hub_emma_fab_hidden',$('sFab').checked?'':'1')}catch(e){}cfg.rate=parseFloat($('sRate').value)||.92;save()}
 $('bSet').onclick=openSet;$('sX').onclick=function(){$('mSet').classList.remove('open')};
 $('sSave').onclick=function(){readSet();$('mSet').classList.remove('open');toast('ذخیره شد')};
 $('sTts').onchange=function(){$('gBox').style.display=this.value==='gemini'?'':'none'};
@@ -532,7 +558,7 @@ $('sTest').onclick=async function(){readSet();var r=$('tstR');if(!cfg.key){r.tex
   try{var j=await callGem(cfg.model,{contents:[{parts:[{text:'Reply with the single word: OK'}]}]});r.textContent='✅ کلید کار می‌کند (مدل: '+(j._model||cfg.model)+')'}catch(e){r.textContent='❌ '+errText(e)}};
 $('bMute').onclick=function(){cfg.mute=!cfg.mute;save();$('bMute').textContent=cfg.mute?'🔇':'🔊';$('bMute').classList.toggle('off',cfg.mute);if(cfg.mute)stopSpeech()};
 $('bClr').onclick=function(){stopSpeech();cfg.log=[];hist=[];save();$('chat').innerHTML='';welcome(true)};
-$('stage').onclick=function(){if(talking||curAudio){stopSpeech();toast('صدا قطع شد',1200)}};
+$('stage').onclick=function(){if(talking||curAudio){stopSpeech();toast('صدا قطع شد',1200);return}$('stage').classList.toggle('big')};
 
 /* ---------- input wiring ---------- */
 function send(){var t=$('ti').value;if(!t.trim())return;$('ti').value='';

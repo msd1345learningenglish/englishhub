@@ -464,6 +464,20 @@ try{
   fr.style.cssText='flex:1;border:0;width:100%;background:#060e1f';
   o.appendChild(bar);o.appendChild(fr);(document.body||document.documentElement).appendChild(o);ov=o;
  }
+ /* shortcuts from Emma's card: flashcards / film page for the same word */
+ function hubToast(t){try{var d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:2147483647;background:#0c1933;color:#f3d982;border:1px solid rgba(212,175,55,.5);padding:9px 14px;border-radius:12px;font:600 13px Tahoma,sans-serif;max-width:86vw;text-align:center';document.body.appendChild(d);setTimeout(function(){d.remove()},4200)}catch(e){}}
+ window.__hubEmmaAct=function(kind,w){
+  w=cleanW(w);if(!w)return;
+  if(kind==='mv'){closeOv();location.href='Movie.html#wf='+encodeURIComponent(w);return}
+  if(kind==='fl'){closeOv();var done=false;
+   setTimeout(function(){eachDoc(function(d){if(done)return;try{
+     var gs=d.querySelectorAll('.gloss'),g=null;for(var i=0;i<gs.length;i++){if(glossWord(gs[i])===w){g=gs[i];break}}
+     if(g){if(!g.classList.contains('active'))g.click();setTimeout(function(){var b=g.querySelector('.fl-btn');if(b)b.click()},200);done=true;return}
+     var sp=d.querySelector('.w[data-w="'+w+'"]');
+     if(sp){sp.click();setTimeout(function(){var b=d.querySelector('#wtip [data-t=flash]');if(b)b.click()},200);done=true}
+    }catch(e){}});
+    if(!done)hubToast('این کلمه در همین صفحه نیست؛ در صفحهٔ استوری یا پلیر روی کلمه بزن و 🎴 را انتخاب کن.')},350)}
+ };
  window.addEventListener('keydown',function(e){if(e.key==='Escape')closeOv()});
  function fab(){
   if(lg('hub_emma_fab_hidden')==='1')return;
