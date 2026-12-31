@@ -285,25 +285,27 @@ async function geminiAudio(text,lang){
   var buf=wav(cleanPcm(b64u8(d.inlineData.data),24000),24000);idb.put(ck,buf);return buf}
 /* lip-rhythm: talk clip follows the loudness of Emma's voice */
 /* mouth follows the real loudness of the audio file (computed from the WAV itself: no WebAudio, so no extra processing of the sound) */
-function envOf(buf){var n=Math.max(0,(buf.byteLength-44)>>1),dv=new DataView(buf,44,n*2),win=480,m=Math.ceil(n/win),e=new Float32Array(m),i,j;
-  for(i=0;i<m;i++){var sum=0,c=0;for(j=i*win;j<(i+1)*win&&j<n;j++){var x=dv.getInt16(j*2,true)/32768;sum+=x*x;c++}e[i]=c?Math.sqrt(sum/c):0}
-  var so=Array.prototype.slice.call(e).sort(function(a,b){return a-b}),ref=Math.max(so[Math.floor(so.length*.9)]||0,.004);return{e:e,ref:ref}}
+/* Speech segments found in the audio file itself (voice-activity detection: 10 ms hop, adaptive thresholds with hysteresis,
+   gaps shorter than 130 ms are closed, blips shorter than 60 ms are dropped). The mouth moves only inside these segments. */
+function envOf(buf){var n=Math.max(0,(buf.byteLength-44)>>1),dv=new DataView(buf,44,n*2),hop=Math.round(24000*.01),win=hop*2,m=Math.max(0,Math.floor((n-win)/hop)),e=new Float32Array(m),i,j;
+  for(i=0;i<m;i++){var sum=0;for(j=i*hop;j<i*hop+win;j++){var x=dv.getInt16(j*2,true)/32768;sum+=x*x}e[i]=Math.sqrt(sum/win)}
+  var so=Array.prototype.slice.call(e).sort(function(a,b){return a-b}),lo=so[Math.floor(so.length*.1)]||0,hi=Math.max(so[Math.floor(so.length*.9)]||0,.004),on=lo+.16*(hi-lo),off=lo+.08*(hi-lo),st=false,runs=[],a0=-1;
+  for(i=0;i<m;i++){if(!st&&e[i]>on){st=true;a0=i}else if(st&&e[i]<off){st=false;runs.push([a0,i])}}if(st)runs.push([a0,m]);
+  var mg=[];runs.forEach(function(r){if(mg.length&&r[0]-mg[mg.length-1][1]<=13)mg[mg.length-1][1]=r[1];else mg.push([r[0],r[1]])});
+  return mg.filter(function(r){return r[1]-r[0]>=6}).map(function(r){return[r[0]*.01,r[1]*.01]})}
 var gapT=0;
 async function speakGemini(text,tok,lang){
   var buf=await (typeof text==='string'?geminiAudio(text,lang):text);if(tok!==ttsTok)return false;
   return new Promise(function(res){var a=new Audio(URL.createObjectURL(new Blob([buf],{type:'audio/wav'})));a.preload='auto';curAudio=a;
-    var env=envOf(buf),alive=false,open=false,lastLoud=0,v=$('vTalk');
+    var segs=envOf(buf),alive=false,open=false,v=$('vTalk'),LEAD=.06,TAIL=.06;try{window.__lip={segs:segs}}catch(e){}
     function vp(){var p=v.play();if(p&&p.catch)p.catch(function(){})}
-    function tick(){if(!alive||tok!==ttsTok)return;
-      var i=Math.floor((a.currentTime+.05)*50),lvl=i<env.e.length?env.e[i]/env.ref:0,now=performance.now();
-      if(lvl>.10)lastLoud=now;
-      var want=(now-lastLoud)<380;
-      if(want){v.playbackRate=Math.max(.8,Math.min(1.35,.8+lvl*.5))}
+    function tick(){if(!alive||tok!==ttsTok)return;var t=a.currentTime,want=false,k;
+      for(k=0;k<segs.length;k++){if(t>=segs[k][0]-LEAD&&t<=segs[k][1]+TAIL){want=true;break}if(segs[k][0]-LEAD>t)break}
       if(want&&!open){open=true;vp()}else if(!want&&open){open=false;try{v.pause()}catch(e){}}
       requestAnimationFrame(tick)}
-    function fin(ok){alive=false;try{v.playbackRate=1}catch(e){}if(open){try{v.pause()}catch(e){}}clearTimeout(gapT);
+    function fin(ok){alive=false;if(open){try{v.pause()}catch(e){}}clearTimeout(gapT);
       gapT=setTimeout(function(){if(tok===ttsTok&&talking){$('vTalk').classList.remove('on')}},700);res(ok)}
-    a.onplay=function(){if(tok!==ttsTok)return;clearTimeout(gapT);talking=true;v.classList.add('on');engLbl='Gemini';setPill('speak','در حال صحبت · Gemini');alive=true;lastLoud=-1e9;open=false;try{v.pause()}catch(e){}requestAnimationFrame(tick)};
+    a.onplay=function(){if(tok!==ttsTok)return;clearTimeout(gapT);talking=true;v.classList.add('on');engLbl='Gemini';setPill('speak','در حال صحبت · Gemini');alive=true;open=false;try{v.pause()}catch(e){}requestAnimationFrame(tick)};
     a.onended=function(){fin(true)};a.onerror=function(){fin(false)};
     var p=a.play();if(p&&p.catch)p.catch(function(){audioBlocked=true;fin(false)})})}
 /* Persian voice without Gemini: phone Persian voice if installed, else Google Translate voice (unofficial, best-effort) */
