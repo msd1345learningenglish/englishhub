@@ -31,6 +31,8 @@ body{background:radial-gradient(circle at 20% 5%,rgba(37,99,235,.16),transparent
 @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.012) translateY(-.4%)}}
 #vTalk{opacity:0;transition:opacity .35s}
 #vTalk.on{opacity:1}
+#vLip{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .35s}
+#vTalk.on~#vLip{opacity:1}
 .pill{position:absolute;bottom:7px;right:8px;background:rgba(6,14,31,.72);border:1px solid rgba(148,163,184,.4);color:#94a3b8;font-size:.6rem;font-weight:600;padding:2px 10px;border-radius:99px;display:flex;align-items:center;gap:5px;white-space:nowrap;transition:all .25s}
 .pill::before{content:"";width:7px;height:7px;border-radius:50%;background:#64748b}
 .pill.speak{background:rgba(21,128,61,.88);border-color:#4ade80;color:#f0fdf4;box-shadow:0 0 12px rgba(34,197,94,.65)}.pill.speak::before{background:#4ade80;box-shadow:0 0 8px #4ade80;animation:bl 1s infinite}
@@ -113,6 +115,7 @@ body{background:radial-gradient(circle at 20% 5%,rgba(37,99,235,.16),transparent
   <div class="stage" id="stage" title="برای قطع صدا لمس کن">
     <img id="stBg" class="bg" alt=""><img id="vIdle" src="Emma-idle.jpg" alt="Miss Emma">
     <video id="vTalk" src="Emma-talk.mp4" muted loop playsinline preload="auto"></video>
+    <canvas id="vLip"></canvas>
     <video id="vIntro" playsinline preload="none" style="display:none"></video>
     <div class="pill" id="pill">آمادهٔ شنیدن</div>
   </div>
@@ -196,20 +199,110 @@ var LOOKS=[['classic','Emma-idle.jpg',['Emma-talk.mp4']],
  ['navy-blazer','Emma-act-navy-blazer.jpg',['Emma-act-navy-blazer.mp4']],
  ['rust','Emma-act-rust.jpg',['Emma-act-rust.mp4']],
  ['green-jacket','Emma-act-green-jacket.jpg',['Emma-act-green-jacket.mp4']]],lIdx=-1;
-function pickLook(first){var n=-1,i;
-  if(cfg.look&&cfg.look!=='auto'){for(i=0;i<LOOKS.length;i++)if(LOOKS[i][0]===cfg.look)n=i}
+/* TEST MODE: only the 'rust' look is used (it has the new audio-driven mouth). To go back to all looks set LOOK_LOCK=null */
+var LOOK_LOCK='rust';
+function pickLook(first){var n=-1,i,lk=LOOK_LOCK||cfg.look;
+  if(lk&&lk!=='auto'){for(i=0;i<LOOKS.length;i++)if(LOOKS[i][0]===lk)n=i}
   if(n<0){n=Math.floor(Math.random()*LOOKS.length);if(!first)while(n===lIdx)n=Math.floor(Math.random()*LOOKS.length)}
   var cl=LOOKS[n][2],clip=cl[Math.floor(Math.random()*cl.length)],v=$('vTalk'),im=$('vIdle');
   if(n===lIdx&&cl.length<2)return;lIdx=n;
   var op=n?'50% 40%':'50% 12%';im.style.objectPosition=op;v.style.objectPosition=op;try{$('stage').classList.toggle('far',cfg.view!=='near');$('stBg').src=LOOKS[n][1]}catch(e){}
-  try{if(im.getAttribute('src')!==LOOKS[n][1])im.src=LOOKS[n][1];v.src=clip;v.load()}catch(e){}}
+  try{if(im.getAttribute('src')!==LOOKS[n][1])im.src=LOOKS[n][1];v.src=clip;v.load()}catch(e){}
+  try{mouthLoad(LOOKS[n][0])}catch(e){}}
+
+/* ---------- audio-driven mouth (v2) ----------
+   The talking clip keeps playing (head, eyes, hands). On top of it a canvas draws the real mouth shapes of Emma
+   (7 openness levels cut from her own clip, aligned to every frame). The openness comes from the loudness of the
+   audio itself, so the mouth is closed when there is no sound and opens with every syllable. Only looks listed in MOUTH have it. */
+var MOUTH={rust:['Emma-mouth-rust.json','Emma-mouth-rust.webp']},mth=null,mthImg=null,mthKey='',V2={on:false,env:null,a:null,raf:0,mt:-1};
+
+/* text -> mouth-shape sequence. Shapes: rest iy(wide) ou(round) ae(open) au(open-round) mbp(lips closed) fv(teeth on lip) gz(teeth close) t_shape(half open).
+   Exact tables (Gemini phonetic engineering, relative weights in ms) for a few hard/frequent words; letter rules for all others.
+   The ORDER of shapes comes from the text; the TIMING comes from the audio (speech segments found in the WAV), so start, peaks and end always follow the sound. */
+var VD={wicked:[['ou',100],['iy',140],['rest',80],['iy',90],['rest',140]],
+ frequency:[['fv',110],['ou',90],['iy',210],['ou',110],['rest',100],['gz',120],['iy',150]],
+ believe:[['mbp',110],['iy',90],['t_shape',100],['iy',230],['fv',140]],
+ problem:[['mbp',105],['ou',85],['ae',210],['mbp',100],['t_shape',85],['rest',85],['mbp',160]],
+ comfortable:[['rest',80],['ae',150],['mbp',95],['fv',110],['t_shape',75],['ou',110],['mbp',95],['rest',140]],
+ exhausted:[['iy',130],['gz',120],['au',260],['gz',140],['t_shape',90],['iy',100],['rest',180]]};
+function g2v(w){if(VD[w])return VD[w];var o=[],s=w.replace(/[^a-z]/g,''),i=0,n=s.length,c,d;
+  if(n>3&&/[^aeiou]e$/.test(s))s=s.slice(0,-1);n=s.length;
+  function add(v,ms){o.push([v,ms])}
+  while(i<n){c=s[i];d=s.substr(i,2);
+    if(d==='th'){add('t_shape',90);i+=2}
+    else if(d==='sh'||d==='ch'||d==='wh'||d==='qu'){add('ou',100);i+=2}
+    else if(d==='ph'){add('fv',100);i+=2}
+    else if(d==='ck'){add('rest',70);i+=2}
+    else if(/^(ee|ea|ie|ei|ey)$/.test(d)){add('iy',200);i+=2}
+    else if(/^(oo|ew|ue|ui)$/.test(d)){add('ou',180);i+=2}
+    else if(/^(ou|ow|au|aw)$/.test(d)){add('au',220);i+=2}
+    else if(/^(oa|oi|oy|ai|ay)$/.test(d)){add('ae',190);i+=2}
+    else if('bpm'.indexOf(c)>=0){add('mbp',95);i++}
+    else if('fv'.indexOf(c)>=0){add('fv',100);i++}
+    else if('szx'.indexOf(c)>=0){add('gz',110);i++}
+    else if(c==='c'){add(/[eiy]/.test(s[i+1]||'')?'gz':'rest',90);i++}
+    else if('tdln'.indexOf(c)>=0){add('t_shape',80);i++}
+    else if('rwj'.indexOf(c)>=0){add('ou',90);i++}
+    else if(c==='y'||c==='e'||c==='i'){add('iy',140);i++}
+    else if(c==='a'||c==='o'){add('ae',170);i++}
+    else if(c==='u'){add('ou',140);i++}
+    else{add('rest',70);i++}}
+  return o.length?o:[['rest',100]]}
+function v2Plan(text,segs){var words=(String(text||'').toLowerCase().match(/[a-z']+/g)||[]),seq=[],tw=0,V=0,acc=0;
+  words.forEach(function(w){g2v(w.replace(/'/g,'')).forEach(function(x){seq.push(x)});seq.push(['rest',45])});
+  if(!seq.length||!segs||!segs.length)return null;
+  seq.forEach(function(x){tw+=x[1]});segs.forEach(function(q){V+=q[1]-q[0]});
+  var tok=seq.map(function(x){var a=acc/tw*V;acc+=x[1];return{v:x[0],a:a,b:acc/tw*V}});
+  return{tok:tok,V:V,segs:segs}}
+function v2Tau(P,t){var c=0,k,q;for(k=0;k<P.segs.length;k++){q=P.segs[k];if(t<q[0])return c;if(t<=q[1])return c+t-q[0];c+=q[1]-q[0]}return c}
+function v2Cur(P,tau){var k=P.tok.length;while(k--){if(P.tok[k].a<=tau)return P.tok[k].v}return 'rest'}
+function mouthLoad(name){mth=null;mthImg=null;mthKey=name;var f=MOUTH[name];if(!f)return;
+  fetch(f[0]).then(function(r){return r.json()}).then(function(j){var im=new Image();im.onload=function(){if(mthKey===name){mth=j;mthImg=im}};im.src=f[1]}).catch(function(){})}
+function v2ok(){return !!(mth&&mthImg&&LOOKS[lIdx]&&mthKey===LOOKS[lIdx][0])}
+function envFine(buf){var n=Math.max(0,(buf.byteLength-44)>>1),dv=new DataView(buf,44,n*2),h=192,m=Math.max(0,Math.floor(n/h)-1),db=new Float32Array(m),i,j,s,x;
+  for(i=0;i<m;i++){s=0;for(j=i*h;j<i*h+2*h;j++){x=dv.getInt16(j*2,true)/32768;s+=x*x}db[i]=20*Math.log10(Math.sqrt(s/(2*h))+1e-6)}
+  var so=Array.prototype.slice.call(db).sort(function(a,b){return a-b}),lo=so[Math.floor(m*.1)]||-90,hi=so[Math.floor(m*.92)]||lo+1;if(hi-lo<6)hi=lo+6;
+  var at=1-Math.exp(-.008/.05),rl=1-Math.exp(-.008/.13),p=0,o=new Float32Array(m),f;
+  for(i=0;i<m;i++){f=Math.min(1,Math.max(0,(db[i]-(lo+.3*(hi-lo)))/(.7*(hi-lo))));p+=(f>p?at:rl)*(f-p);o[i]=p*.78<.04?0:p*.78}
+  return o}
+function v2Level(){var a=V2.a,e=V2.env;if(!a||!e)return 0;var t=a.currentTime/.008,i=Math.floor(t),f=t-i;if(i<0||i>=e.length-1)return 0;return (e[i]*(1-f)+e[i+1]*f)*6}
+function clrLip(){try{var cv=$('vLip');cv.getContext('2d').clearRect(0,0,cv.width,cv.height)}catch(e){}}
+function v2Draw(){var cv=$('vLip'),v=$('vTalk');if(!V2.on||!mth||!mthImg||!cv)return;
+  var st=$('stage'),cw=st.clientWidth,ch=st.clientHeight,d=Math.min(2,window.devicePixelRatio||1);
+  if(cv.width!==Math.round(cw*d)||cv.height!==Math.round(ch*d)){cv.width=Math.round(cw*d);cv.height=Math.round(ch*d)}
+  var c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);
+  var vw=v.videoWidth||480,vh=v.videoHeight||706,cs=getComputedStyle(v),pp=(cs.objectPosition||'50% 50%').split(' '),px=parseFloat(pp[0])/100,py=parseFloat(pp[1]||pp[0])/100;
+  if(isNaN(px)||/px/.test(pp[0]))px=.5;if(isNaN(py)||/px/.test(pp[1]||''))py=.5;
+  var sc=cs.objectFit==='cover'?Math.max(cw/vw,ch/vh):Math.min(cw/vw,ch/vh),ox=(cw-vw*sc)*px,oy=(ch-vh*sc)*py;
+  var tm=V2.mt>=0?V2.mt:v.currentTime,fi=((Math.round(tm*mth.fps)%mth.n)+mth.n)%mth.n,w=mth.W[fi],b=mth.box,lv=v2Level(),L=Math.max(0,Math.min(mth.lv-2,Math.floor(lv))),tt=Math.min(1,lv-L);
+  c.setTransform(d*sc,0,0,d*sc,d*ox,d*oy);c.transform(w[0],w[1],w[2],w[3],w[4],w[5]);
+  function sp(ix,al){c.globalAlpha=al;c.drawImage(mthImg,ix*b[2],0,b[2],b[3],b[0],b[1],b[2],b[3])}
+  if(V2.P&&mth.vis){
+    var now=performance.now(),dt=Math.min(.05,Math.max(.001,(now-V2.tp)/1000));V2.tp=now;
+    var tau=v2Tau(V2.P,V2.a.currentTime+.03),cur=v2Cur(V2.P,tau),k,sm=1-Math.exp(-dt/.04),lam=Math.min(1,lv/2.2),ws={},sum=0,arr=[],cum=0;
+    for(k in mth.vis){V2.w[k]=(V2.w[k]||0)+((k===cur?1:0)-(V2.w[k]||0))*sm}
+    for(k in V2.w){ws[k]=V2.w[k]*lam;sum+=V2.w[k]}
+    if(sum>0)for(k in ws)ws[k]/=sum;
+    ws.rest=(ws.rest||0)+(1-lam);
+    for(k in ws)if(ws[k]>.03)arr.push([k,ws[k]]);
+    arr.sort(function(x,y){return y[1]-x[1]});
+    arr.forEach(function(x){cum+=x[1];sp(mth.vis[x[0]],x[1]/cum)});
+    V2.cur=cur;
+  }else{sp(L,1);if(tt>.01)sp(L+1,tt)}
+  c.globalAlpha=1}
+function v2Loop(){if(!V2.on)return;v2Draw();V2.raf=requestAnimationFrame(v2Loop)}
+function v2Start(a,buf,P){var v=$('vTalk');V2.env=envFine(buf);V2.a=a;V2.on=true;V2.mt=-1;V2.P=P||null;V2.w={};V2.tp=performance.now();cancelAnimationFrame(V2.raf);
+  try{if(v.requestVideoFrameCallback&&!V2.rv){V2.rv=true;(function cb(n,md){V2.mt=md.mediaTime;v.requestVideoFrameCallback(cb)})(0,{mediaTime:v.currentTime});}}catch(e){}
+  v2Loop()}
+function v2Stop(){V2.on=false;cancelAnimationFrame(V2.raf);clrLip()}
+try{window.__v2={S:V2,lvl:v2Level,m:function(){return !!mth},g2v:g2v,plan:v2Plan}}catch(e){}
 var lookUsed=false;
 pickLook(true);try{var _si=$('stImg');_si.src=LOOKS[lIdx][1];_si.style.objectPosition=lIdx?'50% 18%':'50% 12%'}catch(e){}
 var engLbl='';function lbl(x){engLbl=x;if(talking)setPill('speak','در حال صحبت · '+x)}
 function setTalk(on){
   talking=on;var v=$('vTalk');
   if(on){v.classList.add('on');var p=v.play();if(p&&p.catch)p.catch(function(){});setPill('speak','در حال صحبت'+(engLbl?' · '+engLbl:''))}
-  else{v.classList.remove('on');setTimeout(function(){if(!talking){try{v.pause()}catch(e){}}},450);if(!busy)setPill('', 'آمادهٔ شنیدن')}
+  else{v2Stop();v.classList.remove('on');setTimeout(function(){if(!talking){try{v.pause()}catch(e){}}},450);if(!busy)setPill('', 'آمادهٔ شنیدن')}
 }
 
 /* ---------- speech out ---------- */
@@ -294,7 +387,7 @@ function envOf(buf){var n=Math.max(0,(buf.byteLength-44)>>1),dv=new DataView(buf
   var mg=[];runs.forEach(function(r){if(mg.length&&r[0]-mg[mg.length-1][1]<=13)mg[mg.length-1][1]=r[1];else mg.push([r[0],r[1]])});
   return mg.filter(function(r){return r[1]-r[0]>=6}).map(function(r){return[r[0]*.01,r[1]*.01]})}
 var gapT=0;
-async function speakGemini(text,tok,lang){
+async function speakGemini(text,tok,lang,txt){
   var buf=await (typeof text==='string'?geminiAudio(text,lang):text);if(tok!==ttsTok)return false;
   return new Promise(function(res){var a=new Audio(URL.createObjectURL(new Blob([buf],{type:'audio/wav'})));a.preload='auto';curAudio=a;
     var segs=envOf(buf),alive=false,open=false,v=$('vTalk'),LEAD=.06,TAIL=.06;try{window.__lip={segs:segs}}catch(e){}
@@ -304,8 +397,8 @@ async function speakGemini(text,tok,lang){
       if(want&&!open){open=true;vp()}else if(!want&&open){open=false;try{v.pause()}catch(e){}}
       requestAnimationFrame(tick)}
     function fin(ok){alive=false;if(open){try{v.pause()}catch(e){}}clearTimeout(gapT);
-      gapT=setTimeout(function(){if(tok===ttsTok&&talking){$('vTalk').classList.remove('on')}},700);res(ok)}
-    a.onplay=function(){if(tok!==ttsTok)return;clearTimeout(gapT);talking=true;v.classList.add('on');engLbl='Gemini';setPill('speak','در حال صحبت · Gemini');alive=true;open=false;try{v.pause()}catch(e){}requestAnimationFrame(tick)};
+      gapT=setTimeout(function(){if(V2.on&&V2.a===a){v2Stop();try{v.pause()}catch(e){}}if(tok===ttsTok&&talking){$('vTalk').classList.remove('on')}},700);res(ok)}
+    a.onplay=function(){if(tok!==ttsTok)return;clearTimeout(gapT);talking=true;v.classList.add('on');engLbl='Gemini';setPill('speak','در حال صحبت · Gemini');alive=true;open=false;if(v2ok()){vp();v2Start(a,buf,lang==='en'&&txt&&mth&&mth.vis?v2Plan(txt,segs):null)}else{try{v.pause()}catch(e){}requestAnimationFrame(tick)}};
     a.onended=function(){fin(true)};a.onerror=function(){fin(false)};
     var p=a.play();if(p&&p.catch)p.catch(function(){audioBlocked=true;fin(false)})})}
 /* Persian voice without Gemini: phone Persian voice if installed, else Google Translate voice (unofficial, best-effort) */
@@ -335,7 +428,7 @@ async function speak(j){
   if(useG){enP=geminiAudio(enSay,'en');enP.catch(function(){});if(wantFa){faP=geminiAudio(j.fa,'fa');faP.catch(function(){})}}
   try{
     var ok=false;
-    if(enP){try{ok=await speakGemini(enP,tok,'en')}catch(e){var m=String(e&&e.message||e);if(errCode(e)==='429')blockTts(m);else why('صدای Gemini: '+errText(e).slice(0,70))}}
+    if(enP){try{ok=await speakGemini(enP,tok,'en',enSay)}catch(e){var m=String(e&&e.message||e);if(errCode(e)==='429')blockTts(m);else why('صدای Gemini: '+errText(e).slice(0,70))}}
     if(!ok&&tok===ttsTok)ok=await speakBrowser(enFull,'en',tok);
     if(wantFa&&tok===ttsTok){
       var fok=false,reason='';
